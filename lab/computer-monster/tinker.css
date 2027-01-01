@@ -247,3 +247,23 @@ overflow:hidden;overflow:clip;border:1px solid var(--qm-line-strong);border-radi
 @media(max-width:30rem){.qm .tk-read{min-height:6.25em}.qm [data-bench="linear-depth-no-xor"] .tk-read{min-height:7.75em}.qm .tk-view .tk-svg{width:calc(100% + 1.2rem);margin-inline:-.6rem}.tk-svg .tk-pill-t{font-size:14px}.qm .tk-missions-h{gap:.6rem}.qm .tk-missions-h p{white-space:nowrap}.tk-steps i{width:1.1rem}.qm .tk-view{padding:.8rem .7rem}.tk-svg text{font-size:15px}.tk-svg .tk-s,.tk-svg .tk-ax,.tk-svg .tk-chip-s{font-size:13.5px}.tk-svg .tk-m{font-size:14px}.qm .tk-controls,.qm .tk-missions,.qm .tk-bench-head{padding-inline:1rem}.tk-report{padding-inline:.7rem}}
 .qm .tk-quick .qm-detail:not([open]) .qm-summary-toggle:before{content:"+"}
 @media(max-width:22rem){.qm .tk-missions-h p{letter-spacing:-.03em}.tk-steps i{width:.8rem}}
+
+/* the Python lab: same bar as its neighbours, and two columns when there is room */
+.qm-card>.qvis-tinker{margin:0 0 .75rem;padding:0;border:1px solid var(--qm-hair);border-radius:12px;font-family:var(--qm-sans)}
+.tk-lab-l,.tk-lab-r{min-width:0}
+.qm-card>.qvis-tinker .qvis-bar-row:nth-child(2) .qvis-bar-fill{background:#c8a2c8}.qm-card>.qvis-tinker .qvis-bar-row:nth-child(3) .qvis-bar-fill{background:#d4f700}
+.qm-card>.qvis-tinker.is-open{border-color:#c8a2c86b}
+.qm-card>.qvis-tinker .qvis-tinker-summary{min-height:2.9rem;padding:.45rem .8rem}
+.qm-card>.qvis-tinker .qvis-tinker-kicker{font-size:.7rem}.qm-card>.qvis-tinker .qvis-tinker-title{font-size:.92rem}.qm-card>.qvis-tinker .qvis-tinker-cta{font-size:.68rem}
+.qm-card>.qvis-tinker .qvis-tinker-body{padding:.2rem .8rem .9rem}
+.qm-card>.qvis-tinker .qvis-tinker-prompt{max-width:80ch;padding:0;border:0;font-size:.95rem}
+.qm-card>.qvis-tinker :is(.qvis-tinker-code,.qvis-tinker-output){font-size:.82rem}
+.qm-card>.qvis-tinker :is(.qvis-tinker-run,.qvis-tinker-reset){min-height:2.6rem;padding-inline:.9rem;font-size:.72rem}
+.qm-card>.qvis-tinker :is(.qvis-tinker-note,.qvis-play-note,.qvis-play-list li){font-size:.8rem}
+.qm-card>.qvis-tinker :is(.qvis-tinker-label,.qvis-tinker-label span,.qvis-tinker-model-label,.qvis-tinker-status,.qvis-play-title,.qvis-play-reset){font-size:.7rem}
+.qm-card>.qvis-tinker .qvis-tinker-output.is-error{border-color:var(--qm-violet);background:#c8a2c81a;color:var(--qm-ink)}
+.qm-card>.qvis-tinker .qvis-tinker-reset:hover:not(:disabled){border-color:var(--qm-violet);background:#2d1b4e}
+@media(min-width:76rem){
+.qm-card>.qvis-tinker .qvis-tinker-body:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 1.4rem;align-items:start}
+.qm-card>.qvis-tinker .qvis-tinker-prompt{grid-column:1/-1}
+}
