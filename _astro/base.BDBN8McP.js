@@ -1,0 +1,1 @@
+const t="/ibdp-computer-science-digital-textbook/",s=t.endsWith("/")?t:`${t}/`;function e(i){return!i||!i.startsWith("/")||i.startsWith("//")||s==="/"||i===s.slice(0,-1)||i.startsWith(s)?i:`${s.slice(0,-1)}${i}`}export{e as w};
