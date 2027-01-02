@@ -314,3 +314,72 @@ overflow:hidden;overflow:clip;border-radius:16px;background:var(--paper);color:v
 .qm-card>.qvis-tinker .qvis-tinker-body:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 1.4rem;align-items:start}
 .qm-card>.qvis-tinker .qvis-tinker-prompt{grid-column:1/-1}
 }
+.tk-stem{fill:none;stroke-width:2}.tk-stem.pos{stroke:var(--leaf)}.tk-stem.neg{stroke:var(--plum)}
+
+/* mathematical illustrator: questions 3, 4, 5, 6 and 10 */
+.tk-frame{fill:none;stroke:var(--line)}
+.tk-edge{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.tk-was{fill:none;stroke:var(--soft);stroke-width:1.6;stroke-dasharray:5 4}
+.tk-cut{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5}
+.tk-speck{fill:var(--plum);opacity:.55}.tk-speck.a{fill:var(--leaf);opacity:.7}
+.tk-miss{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;pointer-events:none}
+.tk-bin{fill:var(--paper);stroke:var(--line)}.tk-bin.on{fill:#45ff1f38}
+.tk-bead{fill:var(--sheet);stroke:var(--ink);stroke-width:1.3;pointer-events:none}.tk-stop{fill:var(--ink);pointer-events:none}
+.tk-key :is(.k-hold,.k-bead,.k-stop){border-radius:50%}.tk-key .k-hold{background:var(--yellow)}.tk-key .k-bead{width:.5rem;height:.5rem;background:var(--sheet)}.tk-key .k-stop{width:.65rem;height:.65rem;background:var(--ink)}
+.tk-key .k-dust{width:.3rem;height:.3rem;border:0;background:var(--plum)}.tk-key .k-on{border:0;border-radius:2px;background:#45ff1f38}
+.tk-key :is(.kx,.k-miss):empty:before{content:"×"}.tk-key .k-miss{border:0;color:var(--ink);font-size:1.05rem;line-height:.7rem}.tk-key .k-miss:before{translate:0 -.08em}
+.tk-trace{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tk-no{fill:var(--ink);pointer-events:none}.tk-svg .tk-no-t{fill:var(--sheet);font-weight:600;pointer-events:none}
+
+/* ---------- drawn by the instrument illustrator: questions 1, 7, 8, 9, 12 ---------- */
+.tk-push{stroke:var(--ink);stroke-width:1;stroke-linejoin:round}.tk-push.pos{fill:var(--green)}.tk-push.neg{fill:var(--pink)}
+.tk-drop{stroke:var(--ink);stroke-width:1}.tk-nil{stroke:var(--ink);stroke-width:2}.tk-sum{fill:var(--ink)}.tk-needle.thin{stroke-width:1.5}
+.tk-link{stroke:var(--line);stroke-width:1.5}.tk-link.pos{stroke:var(--leaf);stroke-width:3}.tk-link.neg{stroke:var(--plum);stroke-width:3}
+.tk-stub{stroke:var(--ink);stroke-width:1.5}
+.tk-rocker{fill:var(--line)}.tk-rocker.on{fill:var(--green);stroke:var(--ink);stroke-width:1.3}
+.tk-bezel{fill:var(--sheet);stroke:var(--ink);stroke-width:1.3}.tk-bezel.on{fill:#45ff1f38}
+.tk-full{fill:none;stroke:var(--line)}.tk-blame{fill:var(--pink);stroke:var(--ink);stroke-width:1}.tk-moved{stroke:var(--plum);stroke-width:3}
+.tk-thread{stroke:var(--line);stroke-width:.7}.tk-count{fill:var(--line)}.tk-count.all{fill:var(--yellow);stroke:var(--ink);stroke-width:1}
+.tk-dossier{padding:1.2rem 1.4rem .6rem;border:1px solid var(--rule);border-radius:10px;background:var(--sheet)}
+.tk-pair{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 2rem;min-height:5.6rem;align-content:start;padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.qm .tk-pair p{grid-column:1/-1;margin:0;color:var(--soft);font-size:.82rem;line-height:1.5}
+.tk-pair>div{min-width:0}.tk-pair span{display:block;color:var(--ink);font-size:1rem;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.tk-pair.head{padding-top:0}.tk-pair.head span{font-size:clamp(2.2rem,5vw,3.1rem);line-height:1.2;letter-spacing:-.05em}
+.tk-rule{position:relative;display:block;height:6px;margin:.35rem 0 .2rem;background:var(--tint)}.tk-rule i{position:absolute;inset-block:0;min-width:2px;background:var(--ink)}
+.qm .tk-pair .nil{color:#9a939e;font-weight:400}
+.tk-scale{padding:.8rem 0 .6rem;font-size:.87rem}.qm .tk-scale p{margin:0;color:var(--soft);font-size:.82rem;line-height:1.5}
+.tk-scale>div{position:relative;height:1px;margin:3.1rem .8rem 2.7rem;background:var(--line)}
+.tk-scale>div:before,.tk-scale>div:after{position:absolute;top:-4px;left:0;width:1px;height:9px;background:var(--line);content:""}.tk-scale>div:after{left:100%}
+.tk-scale u{position:absolute;top:-3px;height:7px;background:var(--yellow)}
+.tk-scale b{position:absolute;display:flex;align-items:center;gap:.5rem;font-weight:500;transform:translateX(-.8rem)}.tk-scale .A{bottom:.9rem}.tk-scale .B{top:.9rem}
+.tk-scale .end{flex-direction:row-reverse;transform:translateX(calc(-100% + .8rem))}
+.tk-scale b i{position:relative;display:grid;place-items:center;box-sizing:border-box;width:1.6rem;height:1.6rem;border:1.5px solid var(--ink);border-radius:50%;background:var(--yellow);font-style:normal;font-weight:600}
+.tk-scale b i:after{position:absolute;left:calc(50% - .75px);width:1.5px;height:.95rem;background:var(--ink);content:""}.tk-scale .A i:after{top:100%}.tk-scale .B i:after{bottom:100%}
+@media(max-width:36rem){.tk-dossier{padding:1rem .9rem .4rem}.tk-pair{column-gap:1.2rem}}
+@media(prefers-reduced-motion:no-preference){.is-act .tk-pair.in:not(:has(+.in)){animation:tk-in .25s ease-out}}
+
+/* ---------- data artist: questions 11, 13, 14, 15 ---------- */
+.tk-prac{fill:var(--pink);stroke:var(--plum)}.tk-err{stroke-width:1}.tk-err.pos{stroke:var(--leaf)}.tk-err.neg{stroke:var(--pink)}
+.tk-trend{fill:none;stroke-width:2;stroke-linejoin:round}.tk-trend.pos{stroke:var(--leaf)}.tk-trend.neg{stroke:var(--plum)}.tk-now{stroke:var(--line)}.tk-held{fill:var(--yellow)}
+.tk-span.pos{fill:var(--green)}.tk-span.neg{fill:var(--pink)}.tk-mean{stroke:var(--ink);stroke-width:3}
+.tk-col{fill:var(--line)}.tk-col.pos{fill:var(--leaf)}.tk-col.neg{fill:var(--plum)}.tk-claimline{stroke:var(--ink);stroke-width:2;stroke-dasharray:5 5}
+.tk-who.pos{fill:var(--green);opacity:.5}.tk-who.neg{fill:var(--pink);opacity:.8}.tk-who.miss{fill:var(--ink)}
+.tk-avg{stroke:var(--ink);stroke-width:2}
+.tk-trial{fill:var(--rule);stroke:var(--soft)}.tk-trial.top{fill:var(--green);stroke:var(--ink)}.tk-avg15{stroke:var(--ink);stroke-width:3;stroke-linecap:round}.tk-node{fill:var(--sheet);stroke:var(--ink)}
+
+/* ---------- art director: one hand for all fifteen ----------
+   Two or more panels: each has a bold title at the sheet's inner edge. One panel: only grey axis names.
+   Inner edges 32 and 428, panels 16 apart, pieces on a plane 13, handles 12, the main line 2.6. */
+.tk-edge,.tk-curve,.tk-string,.tk-trace{stroke-width:2.6}.tk-was{stroke-width:2}
+.tk-tri{fill:var(--ink)}
+.tk-key:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(2,max-content)}.tk-key:has(>:nth-child(5)){grid-template-columns:repeat(3,max-content)}
+.tk-table td,.tk-table th span{white-space:nowrap}
+.tk-key .k-dust{margin-inline:.225rem}.tk-key .k-bead{margin-inline:.125rem}.tk-key .k-stop{margin-inline:.05rem}.tk-key .kx{margin-inline:-.075rem}
+.qm .tk-pair.head p:last-child{margin-top:.5rem}
+@media(max-width:36rem){
+.tk-slide{transform:translateX(calc(var(--n)*-.6px))}
+.tk-key:not(#_):has(>:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:.3rem .8rem;font-size:12px;letter-spacing:-.03em}.tk-key i{flex:none}
+.qm .tk-table{font-size:12px}.tk-table[data-plain] :is(th,td){padding-inline:.15rem}
+.qm .tk-chips{display:grid;gap:0}.tk-chips li{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.45rem 0;border-bottom:1px solid var(--rule)}.tk-chips strong{font-size:1rem}
+}
+@media(max-width:21.5rem){.qm .tk-table{font-size:10.8px;letter-spacing:-.05em}.tk-table td{white-space:normal}}

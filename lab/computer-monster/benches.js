@@ -8,14 +8,25 @@
 //             The third is open: it has `picks`, and each pick brings its own tests and its own question to answer.
 //   sum       state -> short text for the table of attempts
 //   kind      state -> which family of solution this is, so that different solutions can be counted
-import {
-  clamp, snap, f, signed, sig, mean, sd, fires, rng, gauss, n1, svg, txt, line, rect, disc, sheet, tab, pill, path, handle, ball,
-  plane, half, toPx, cord, weave, planeBase, point, PTS, chips, key, bar, tiltShift, lineHandles, dragLine,
-} from './kit.js';
+import { clamp, snap, f, signed, sig, mean, sd, fires, rng, gauss, n1, svg, txt, line, rect, disc, sheet, path, handle, ball, plane, half, toPx, point, PTS, chips, key, bar, tiltShift, dragLine } from './kit.js';
 
 const T = (t, ok, got = '') => ({ t, ok: !!ok, got });
 const pct = (v, d = 0) => `${f(v, d)}%`;
 const table = (head, rows, attr = '') => `<table class="tk-table" ${attr}><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(({ cells, cls = '', act = '' }) => `<tr class="${cls}"${act ? ` data-act="${act}"` : ''}>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+// Names with their marks, set flush right at x. Each item is [name, mark drawn at (x, y), text class].
+// Letters are a little wider on a phone, so there every piece slides left by the letters to its right.
+const names = (x, y, items) => {
+  let s = '', e = x, n = 0;
+  for (const [t, mark, c = 'tk-s'] of [...items].reverse()) {
+    const bold = c === 'tk-m', slide = (v) => `<g class="tk-slide" style="--n:${v}">`;
+    s += slide(n) + txt(e, y, t, c, 'end') + '</g>';
+    n += t.length * (bold ? 0.5 : 1); e -= t.length * (bold ? 8.1 : 7.5) + 11;
+    s += slide(n) + mark(e, y - 4.5) + '</g>';
+    e -= 20;
+  }
+  return s;
+};
 
 /* ---------- 1 · weighted sum: one node, five days ---------- */
 const DAYS = [['dry, hot', 0.9, 0.8, 1], ['dry, cool', 0.8, 0.2, 1], ['damp, hot', 0.5, 0.9, 1], ['damp, cool', 0.4, 0.2, 0], ['soaked, hot', 0.1, 0.9, 0]];
@@ -24,27 +35,33 @@ const rightDays = (s) => DAYS.filter((d, k) => fires(zDay(s, k)) === d[3]).lengt
 const weightedSum = {
   init: { q: 0, w1: 0.5, w2: -0.6, b: 0.3 },
   controls: [
-    { type: 'pick', id: 'q', legend: 'Show this day on the dial', help: 'Chooses which day you look at. It changes nothing in the node.', options: DAYS.map((d, k) => [k, d[0]]) },
+    { type: 'pick', id: 'q', legend: 'Show this day in the drawing', help: 'Chooses which day you look at. It changes nothing in the node.', options: DAYS.map((d, k) => [k, d[0]]) },
     { type: 'range', id: 'w1', label: 'Weight on dryness, w₁', help: 'How much a dry soil pushes towards watering.', min: -2, max: 2, step: 0.1, d: 1 },
     { type: 'range', id: 'w2', label: 'Weight on heat, w₂', help: 'How much a hot day pushes towards watering.', min: -2, max: 2, step: 0.1, d: 1 },
     { type: 'range', id: 'b', label: 'Bias, b', help: 'The node’s starting mood, before it looks at the day.', min: -2, max: 2, step: 0.1, d: 1 },
   ],
   act: (s, id) => ({ ...s, q: Number(id.split('-')[1]) }),
   draw(s, { L }) {
-    const d = DAYS[s.q], c = [s.w1 * d[1], s.w2 * d[2], s.b], z = zDay(s, s.q), goal = L ? 0 : 0.6, hit = L ? fires(z) === d[3] : Math.abs(z - 0.6) < 0.021;
-    const tone = (v) => (Math.abs(v) < 1e-9 ? 'nil' : v > 0 ? 'pos' : 'neg');
-    const cx = 338, cy = 142, R = 82, at = (v, r) => { const a = Math.PI * (1 - (clamp(v, -3, 3) + 3) / 6); return [cx + Math.cos(a) * r, cy - Math.sin(a) * r]; };
-    const arc = (a, b, r, cls) => { const p = at(a, r), q = at(b, r); return `<path class="${cls}" d="M${n1(p[0])} ${n1(p[1])}A${r} ${r} 0 0 1 ${n1(q[0])} ${n1(q[1])}"/>`; };
-    let g = '';
-    const mods = [['x₁', `${f(s.w1, 1)} × ${f(d[1], 1)}`], ['x₂', `${f(s.w2, 1)} × ${f(d[2], 1)}`], ['b', 'bias']];
-    mods.forEach((m, i) => { const y = 46 + i * 76; g += sheet(18, y - 29, 112, 58) + tab(18, y - 29, 8, 58, 8, tone(c[i])) + txt(36, y + 16, m[0], 'tk-v', 'start') + txt(120, y - 4, m[1], 'tk-s', 'end') + txt(120, y + 16, signed(c[i]), 'tk-m', 'end'); });
-    mods.forEach((m, i) => { const y = 46 + i * 76; g += `<path class="tk-wire ${tone(c[i])}" style="stroke-width:${n1(3 + Math.abs(c[i]) * 9)}" d="M130 ${y}C190 ${y} 190 142 ${cx - 50} 142"/>`; });
-    g += disc(cx, cy, 108, 'tk-sheet') + arc(-3, 3, R, 'tk-dial') + arc(Math.min(0, z), Math.max(0, z), R, `tk-dial-v ${tone(z)}`);
-    for (let v = -3; v <= 3; v++) { const p = at(v, 66), q = at(v, 60), t = at(v, 48); g += line(...p, ...q, 'tk-tick') + (Math.abs(v - z) > 0.35 ? txt(t[0], t[1] + 5, f(v, 0), 'tk-s') : ''); }
-    const t0 = at(goal, 93), t1 = at(goal, 70);
-    g += line(...t0, ...t1, 'tk-goal under') + line(...t0, ...t1, 'tk-goal') + line(cx, cy, ...at(z, 74), 'tk-needle') + disc(cx, cy, 9, 'tk-hub') + txt(cx, cy + 52, f(z), `tk-huge ${hit ? 'good' : ''}`) + txt(cx, cy + 78, L ? (fires(z) ? 'water on' : 'water off') : 'output z', 'tk-s');
+    // Three pushes laid end to end on one scale: each starts where the last one stopped, and z is where they end.
+    const d = DAYS[s.q], c = [s.w1 * d[1], s.w2 * d[2], s.b], z = zDay(s, s.q), on = fires(z);
+    const from = [0, c[0], c[0] + c[1]], far = Math.max(...[...from, z].map(Math.abs)) > 3.0001 ? 6 : 3, X = (v) => 250 + (v / far) * 117;
+    // An arrow as long as the push; its head points the way it pushes.
+    const push = (v, a, y) => {
+      const x = X(a), e = X(a + v), h = Math.sign(v) * Math.min(7, Math.abs(e - x));
+      return Math.abs(v) < 1e-9 ? line(x, y - 8, x, y + 8, 'tk-nil') : `<path class="tk-push ${v > 0 ? 'pos' : 'neg'}" d="M${n1(x)} ${y - 8}H${n1(e - h)}L${n1(e)} ${y}L${n1(e - h)} ${y + 8}H${n1(x)}Z"/>`;
+    };
+    const Y = [74, 120, 166], yz = 222, goal = L ? 0 : 0.6;
+    const names = [['dryness', `${f(s.w1, 1)} × ${f(d[1], 1)}`], ['heat', `${f(s.w2, 1)} × ${f(d[2], 1)}`], ['bias', 'on its own']];
+    let g = sheet(18, 10, 424, 272, 10);
+    for (let v = -3; v <= 3; v++) { const u = (v * far) / 3; g += line(X(u), 50, X(u), 244, v ? 'tk-grid' : 'tk-axis') + txt(X(u), 264, f(u, 0), 'tk-s'); }
+    g += line(32, 194, 428, 194, 'tk-axis') + txt(X(goal), 36, L ? 'waters from 0 up →' : 'aim 0.60', 'tk-s', L ? 'start' : 'middle');
+    if (!L) g += line(X(goal), 44, X(goal), yz - 15, 'tk-lead');
+    g += names.map(([a, b], i) => txt(32, Y[i] - 3, a, 'tk-m', 'start') + txt(32, Y[i] + 13, b, 'tk-s', 'start') + txt(428, Y[i] + 5, signed(c[i]), 'tk-m', 'end')).join('');
+    g += from.map((a, i) => line(X(a + c[i]), Y[i] + 8, X(a + c[i]), (Y[i + 1] ?? yz) - 8, 'tk-drop') + push(c[i], a, Y[i])).join('');
+    g += rect(Math.min(X(0), X(z)), yz - 8, Math.abs(X(z) - X(0)), 16, 'tk-sum') + line(X(goal), yz - 15, X(goal), yz + 15, 'tk-goal under') + line(X(goal), yz - 15, X(goal), yz + 15, 'tk-goal') + line(X(z), yz - 12, X(z), yz + 12, 'tk-needle');
+    g += txt(32, yz - 3, 'output z', 'tk-m', 'start') + txt(32, yz + 13, on ? 'water on' : 'water off', 'tk-s', 'start') + txt(428, yz + 6, f(z), 'tk-v', 'end');
     return {
-      stage: svg(258, `Node on a ${d[0]} day. Dryness adds ${signed(c[0])}, heat adds ${signed(c[1])}, bias adds ${signed(c[2])}. z is ${f(z)}.`, g) +
+      stage: svg(292, `Node on a ${d[0]} day. Dryness adds ${signed(c[0])}, heat adds ${signed(c[1])}, bias adds ${signed(c[2])}. z is ${f(z)}.`, g) +
         table(['day', 'x₁ dry', 'x₂ hot', 'z', 'node', 'gardener'], DAYS.map((e, k) => { const v = zDay(s, k), ok = fires(v) === e[3]; return { cells: [e[0], f(e[1], 1), f(e[2], 1), f(v), fires(v) ? 'water' : 'off', `${e[3] ? 'water' : 'off'} ${ok ? '✓' : '✕'}`], cls: `${k === s.q ? 'now' : ''} ${ok ? '' : 'no'}`, act: `q-${k}` }; })),
       read: `On the ${d[0]} day, z = ${signed(c[0])} ${signed(c[1])} ${signed(c[2])} = ${f(z)}. The node agrees with the gardener on ${rightDays(s)} of 5 days.`,
     };
@@ -71,21 +88,22 @@ const sigmoidBench = {
   controls: [
     { type: 'range', id: 'z', label: 'Sound you are testing, z', help: 'How loud a sound is. You can also drag the ball. It only moves your viewpoint.', min: -6, max: 6, step: 0.1, d: 1 },
     { type: 'range', id: 'g', label: 'Steepness, g', help: 'How sharply the bell goes from “no” to “yes”.', min: 0.2, max: 4, step: 0.1, d: 1 },
-    { type: 'range', id: 'c', label: 'Centre, c', help: 'The loudness at which the bell is exactly undecided.', min: -4, max: 4, step: 0.1, d: 1 },
+    { type: 'range', id: 'c', label: 'Centre, c', help: 'The loudness at which the bell is exactly undecided. The curve crosses 0.5 there.', min: -4, max: 4, step: 0.1, d: 1 },
   ],
-  drag: (s, id, x) => ({ ...s, z: snap(clamp(((x - 40) / 396) * 16 - 8, -6, 6), 0.1) }),
+  drag: (s, id, x) => ({ ...s, z: snap(clamp(((x - 64) / 364) * 13 - 6.5, -6, 6), 0.1) }),
   draw(s) {
-    const X = (z) => 40 + ((z + 8) / 16) * 396, Y = (a) => 226 - a * 160, fn = (z) => bell(s, z);
-    const a = fn(s.z), lo = s.z - 0.5, hi = s.z + 0.5, pts = curve(X, Y, -8, 8, fn);
-    let g = sheet(18, 20, 424, 240, 10) + [0, 0.5, 1].map((v) => line(40, Y(v), 436, Y(v), 'tk-grid')).join('');
-    g += path([[40, 244], ...pts, [436, 244]], 'tk-hill') + path(pts, 'tk-curve');
-    const seg = pts.filter(([x]) => x >= X(lo) && x <= X(hi)), bandH = Math.max(3, Y(fn(lo)) - Y(fn(hi)));
-    g += path([[X(lo), 244], [X(lo), Y(fn(lo))], ...seg, [X(hi), Y(fn(hi))], [X(hi), 244]], 'tk-slice') + line(40, Y(fn(hi)), X(hi), Y(fn(hi)), 'tk-lead') + line(40, Y(fn(lo)), X(lo), Y(fn(lo)), 'tk-lead') + rect(26, Y(fn(hi)), 14, bandH, 'tk-blk win', 2);
-    g += line(X(s.c), Y(1) - 6, X(s.c), 244, 'tk-old') + txt(X(s.c), 42, 'centre', 'tk-s halo');
-    g += SOUNDS.map(([n, z, want]) => (want ? disc(X(z), Y(fn(z)), 6.5, 'tk-run pos') : rect(X(z) - 6, Y(fn(z)) - 6, 12, 12, 'tk-run neg', 2))).join('');
-    g += [-6, -3, 0, 3, 6].map((v) => txt(X(v), 256, f(v, 0), 'tk-s')).join('') + ball('z', X(s.z), Y(a) - 13);
+    // Each sound is a stem standing on the loudness axis. Its height is how strongly the bell answers.
+    // The yellow band is what a nudge of the ball does to the output: thick on the slope, gone on the flat.
+    const X = (z) => 64 + ((z + 6.5) / 13) * 364, Y = (a) => 232 - a * 176, fn = (z) => bell(s, z);
+    const a = fn(s.z), lo = fn(s.z - 0.5), hi = fn(s.z + 0.5), da = nudge(s, s.z);
+    let g = sheet(18, 10, 424, 284, 10) + rect(X(-6.5), Y(hi), X(s.z) - X(-6.5), Y(lo) - Y(hi), 'tk-nudge') + line(X(-6.5), Y(1), X(6.5), Y(1), 'tk-grid') + line(X(-6.5), Y(0.5), X(6.5), Y(0.5), 'tk-grid') + line(X(-6.5), Y(0), X(6.5), Y(0), 'tk-axis');
+    g += [[1, '1'], [0.5, '0.5'], [0, '0']].map(([v, t]) => txt(X(-6.5) - 9, Y(v) + 4, t, 'tk-s', 'end')).join('') + txt(X(-6.5), 34, 'output a', 'tk-s', 'start');
+    g += SOUNDS.map(([n, z, want]) => line(X(z), Y(0), X(z), Y(fn(z)), `tk-stem ${want ? 'pos' : 'neg'}`) + txt(X(z), 262, n, 'tk-m') + txt(X(z), 278, f(z, 1), 'tk-s')).join('') + txt(32, 278, 'loudness z', 'tk-s', 'start');
+    g += path(curve(X, Y, -6.5, 6.5, fn), 'tk-curve');
+    g += SOUNDS.filter(([, z]) => Math.abs(z - s.z) > 0.35).map(([, z, want]) => (want ? disc(X(z), Y(fn(z)), 5, 'tk-run pos') : rect(X(z) - 4.5, Y(fn(z)) - 4.5, 9, 9, 'tk-run neg', 1.5))).join('');
+    g += ball('z', X(s.z), Y(a)) + names(428, 34, [[`a nudge moves a by ${f(da, 2)}`, (x, y) => rect(x - 5, y - 4.5, 10, 9, 'tk-held', 1)]]);
     return {
-      stage: svg(276, `The bell’s curve, steepness ${f(s.g)}, centre ${f(s.c, 1)}. At loudness ${f(s.z, 1)} the output is ${f(a, 3)}.`, g) +
+      stage: svg(304, `The bell’s curve, steepness ${f(s.g)}, centre ${f(s.c, 1)}. At loudness ${f(s.z, 1)} the output is ${f(a, 3)}.`, g) +
         table(['sound', 'loudness z', 'output a', 'nudge moves a by', 'should'], SOUNDS.map(([n, z, want]) => ({ cells: [n, f(z, 1), f(fn(z), 3), f(nudge(s, z), 3), want ? 'ring' : 'stay quiet'] }))),
       read: `At loudness ${f(s.z, 1)}, a = ${f(a, 3)}. Half a unit louder or quieter moves a by ${f(nudge(s, s.z), 3)} in total.`,
     };
@@ -124,21 +142,24 @@ const stepBench = {
     { type: 'pick', id: 'k', legend: 'Kind of node', help: 'The shape of the ground the learner walks on.', options: NODE3.map((n, i) => [i, n[0]]) },
     { type: 'range', id: 'eta', label: 'Step size, η', help: 'How far each felt slope makes the learner move.', min: 1, max: 60, step: 1, d: 0 },
     { type: 'range', id: 'n', label: 'Steps allowed', help: 'How many moves before time is up.', min: 5, max: 60, step: 5, d: 0 },
-    { type: 'range', id: 'z', label: 'Starting place, z', help: 'Where you put the learner down. You can also drag the dashed ball.', min: -6, max: 6, step: 0.5, d: 1 },
+    { type: 'range', id: 'z', label: 'Starting place, z', help: 'Where you put the learner down. You can also drag the yellow ball.', min: -6, max: 6, step: 0.5, d: 1 },
   ],
-  drag: (s, id, x) => ({ ...s, z: snap(clamp(((x - 30) / 406) * 14 - 7, -6, 6), 0.5) }),
+  drag: (s, id, x) => ({ ...s, z: snap(clamp(((x - 58) / 208) * 14 - 7, -6, 6), 0.5) }),
   draw(s) {
-    const [name, fn] = NODE3[s.k], X = (z) => 30 + ((clamp(z, -7, 7) + 7) / 14) * 406, Y = (a) => 166 - a * 104, r = arrive(s, s.z), p = r.p, end = p.at(-1);
-    const pts = s.k === 0 ? [[30, Y(0)], [X(0), Y(0)], [X(0), Y(1)], [436, Y(1)]] : curve(X, Y, -7, 7, fn), c = s.k ? '' : 'step';
-    let g = sheet(22, 10, 422, 190, 10) + rect(30, Y(AIM + 0.05), 406, Y(AIM - 0.05) - Y(AIM + 0.05), 'tk-nudge') + txt(38, Y(AIM) + 4.5, 'aim: a = 0.70', 'tk-s', 'start');
-    g += path([[30, 192], ...pts, [436, 192]], `tk-hill ${c}`) + path(pts, `tk-curve ${c}`) + txt(430, 30, `${name} node`, 'tk-m', 'end');
-    p.slice(1, -1).forEach((z) => { g += disc(X(z), Y(fn(z)) - 9, 4, 'tk-print'); });
-    g += `<g class="tk-handle" data-drag="z">${disc(X(s.z), Y(fn(s.z)) - 13, 24, 'tk-hit')}<circle class="tk-grip ghost" cx="${n1(X(s.z))}" cy="${n1(Y(fn(s.z)) - 13)}" r="11"/></g>`;
-    g += disc(X(end), Y(fn(end)) - 13, 10, 'tk-grip ball') + [-6, -3, 0, 3, 6].map((v) => txt(X(v), 220, f(v, 0), 'tk-s')).join('');
-    const EX = (i) => 46 + (i / s.n) * 380, EY = (a) => 322 - a * 72;
-    g += sheet(22, 234, 422, 102, 10) + rect(46, EY(AIM + 0.05), 380, EY(AIM - 0.05) - EY(AIM + 0.05), 'tk-nudge') + line(46, 322, 426, 322, 'tk-axis') + path(p.map((z, i) => [EX(i), EY(fn(z))]), 'tk-string') + txt(36, 251, 'output after each step', 'tk-s halo', 'start');
+    // Two views side by side share one height axis, so the aim runs straight through both.
+    const [name, fn] = NODE3[s.k], X = (z) => 58 + ((clamp(z, -7, 7) + 7) / 14) * 208, Y = (a) => 232 - a * 180, E = (i) => 312 + (i / s.n) * 108;
+    const r = arrive(s, s.z), p = r.p, end = p.at(-1), last = [X(s.z), Y(fn(s.z))], beads = [];
+    p.slice(1, -1).forEach((z) => { const q = [X(z), Y(fn(z))]; if ([[...last, 17], [X(end), Y(fn(end)), 9], ...beads].every(([x, y, gap = 8]) => Math.hypot(x - q[0], y - q[1]) > gap)) beads.push(q); });
+    const pts = s.k === 0 ? [[X(-7), Y(0)], [X(0), Y(0)], [X(0), Y(1)], [X(7), Y(1)]] : curve(X, Y, -7, 7, fn);
+    let g = sheet(18, 10, 424, 282, 10);
+    for (const [u, v] of [[58, 266], [304, 428]]) g += rect(u, Y(AIM + 0.05), v - u, Y(AIM - 0.05) - Y(AIM + 0.05), 'tk-nudge') + line(u, Y(1), v, Y(1), 'tk-grid') + line(u, Y(0), v, Y(0), 'tk-axis');
+    g += [[1, '1'], [AIM, '0.7'], [0, '0']].map(([v, t]) => txt(49, Y(v) + 4.5, t, 'tk-s', 'end')).join('') + txt(285, Y(AIM) + 4.5, 'aim', 'tk-s');
+    g += txt(32, 34, `${name}: output a`, 'tk-m', 'start') + txt(304, 34, 'a, step by step', 'tk-m', 'start');
+    g += [-6, -3, 0, 3, 6].map((v) => txt(X(v), 258, f(v, 0), 'tk-s')).join('') + txt(266, 278, 'input z', 'tk-s', 'end') + txt(E(0), 258, '0', 'tk-s') + txt(E(s.n), 258, s.n, 'tk-s') + txt(428, 278, 'steps', 'tk-s', 'end');
+    g += path(pts, 'tk-curve') + ball('z', ...last) + beads.map(([x, y]) => disc(x, y, 3.2, 'tk-bead')).join('') + disc(X(end), Y(fn(end)), 5.5, 'tk-stop');
+    g += path(p.map((z, i) => [E(i), Y(fn(z))]), 'tk-trace') + disc(E(0), Y(fn(s.z)), 5.5, 'tk-grip') + disc(E(s.n), Y(fn(end)), 5.5, 'tk-stop');
     return {
-      stage: svg(346, `${name} node. A learner starts at z = ${f(s.z, 1)} and ends at z = ${f(end, 1)} with output ${f(r.end, 2)} after ${s.n} steps.`, g),
+      stage: svg(300, `${name} node. A learner starts at z = ${f(s.z, 1)} and ends at z = ${f(end, 1)} with output ${f(r.end, 2)} after ${s.n} steps. The aim is an output of 0.70.`, g) + marks(['k-hold', 'where it starts'], ['k-bead', 'a step on the way'], ['k-stop', 'where it ends']),
       read: s.k === 0 || Math.abs(end - s.z) < 1e-9 ? `The ground is flat under z = ${f(s.z, 1)}, so the learner feels nothing and never moves. Output stays at ${f(r.end, 2)}.` : `From z = ${f(s.z, 1)} the learner ends at a = ${f(r.end, 2)} after ${s.n} steps${r.i >= 0 ? `, and has settled by step ${r.i}.` : ' and has not settled.'}`,
     };
   },
@@ -155,9 +176,62 @@ const stepBench = {
   kind: (s) => `${NODE3[s.k][0]}, ${s.eta < 12 ? 'small' : s.eta < 30 ? 'medium' : 'large'} steps`,
 };
 
+/* ---------- one drawing style for the four-point planes of questions 4, 5, 6 and 10 ---------- */
+const marks = (...items) => `<p class="tk-key">${items.map(([c, t]) => `<span><i class="${c}"></i>${t}</span>`).join('')}</p>`;
+// The plane inside its sheet: a frame, two gridlines and the side where the node fires.
+const field = (p, w) => {
+  const h = w ? half(p, w).out : [], foot = p.oy + p.size + 26;
+  let g = h.length > 2 ? path([...toPx(p, h), toPx(p, h)[0]], 'tk-on') : '';
+  g += [0, 1].map((v) => line(p.X(v), p.oy, p.X(v), p.oy + p.size, 'tk-grid') + line(p.ox, p.Y(v), p.ox + p.size, p.Y(v), 'tk-grid') + txt(p.X(v), foot, v, 'tk-s') + txt(p.ox - 18, p.Y(v) + 4.5, v, 'tk-s', 'end')).join('');
+  return g + rect(p.ox, p.oy, p.size, p.size, 'tk-frame') + txt(p.ox + p.size, foot, 'x₁', 'tk-ax', 'end') + txt(p.ox - 18, p.oy + 10, 'x₂', 'tk-ax', 'end');
+};
+// Where a line crosses the frame, in pixels. The second end is the one the turning handle holds.
+const ends = (p, w) => { const c = toPx(p, half(p, w).cut), u = ([x, y]) => -w[1] * x - w[0] * y; return c.length === 2 && Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1]) > 2 ? c.sort((a, b) => u(a) - u(b)) : null; };
+const edge = (p, w, c = 'tk-edge') => { const e = ends(p, w); return e ? path(e, c) : ''; };
+const clear = (q, taken, r) => taken.every(([x, y, t]) => Math.hypot(x - q[0], y - q[1]) >= r + t);
+// The free place on the line nearest to where a handle would like to sit (0 = first end, 1 = second end).
+const slot = ([a, b], want, taken, r = 12) => {
+  const n = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (d) => [a[0] + ((b[0] - a[0]) * d) / n, a[1] + ((b[1] - a[1]) * d) / n];
+  for (let d = 0; d <= n; d += 1) for (const t of [want * n - d, want * n + d]) if (t >= 0 && t <= n && clear(at(t), taken, r)) return at(t);
+  return null;
+};
+const meet = (a, b) => { const d = a[0] * b[1] - a[1] * b[0]; return Math.abs(d) < 1e-6 ? null : [(a[1] * b[2] - b[1] * a[2]) / d, (b[0] * a[2] - a[0] * b[2]) / d]; };
+// Handles for one or more lines: turn at the end of the line, slide near its middle, never on a point or on each other.
+const grips = (p, ws, pr, room = 14) => {
+  const pts = PTS.map(([x, y]) => [p.X(x), p.Y(y), pr + 3]), held = [], e = ws.map((w) => ends(p, w)), m = [p.ox + p.size / 2, p.oy + p.size / 2];
+  const rim = (w) => { // a line that has left the plane waits at the nearest edge
+    const d = w[0] * 0.5 + w[1] * 0.5 + w[2], q = [m[0] - w[0] * d * p.k, m[1] + w[1] * d * p.k], all = [];
+    for (let t = 0; t <= p.size; t += 2) all.push([p.ox + t, p.oy], [p.ox + t, p.oy + p.size], [p.ox, p.oy + t], [p.ox + p.size, p.oy + t]);
+    const far = (a) => Math.hypot(a[0] - q[0], a[1] - q[1]);
+    return all.sort((a, b) => far(a) - far(b)).find((a) => clear(a, held, 12));
+  };
+  const take = (q) => { if (q) held.push([...q, room]); return q; };
+  const turn = e.map((c) => (c && Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1]) > (ws.length > 1 ? 44 : 30) ? take(slot(c, 1, [...pts, ...held])) : null));
+  const cross = (e[0] && e[1] && meet(ws[0], ws[1])) || [], spot = cross.length ? [[p.X(cross[0]), p.Y(cross[1]), 14]] : [];
+  const slide = e.map((c, i) => take(c ? slot(c, 0.5, [...pts, ...held, ...spot]) ?? slot(c, 0, held) ?? c[0] : rim(ws[i])));
+  return { e, turn, slide, held };
+};
+const knobs = (g, i, ids) => (g.turn[i] ? handle(ids[1], ...g.turn[i], '↻') : '') + handle(ids[0], ...g.slide[i], '✥');
+// Turning keeps the line's distance from the middle of the plane and brings its end under the pointer.
+const pull = (p, deg, c, part, x, y, step, from) => {
+  if (part === 'shift') return dragLine(p, deg, c, part, x, y, step, from);
+  const q = p.inv(x, y), w = tiltShift(from.deg, from.c), d = from.c - (w[0] + w[1]) / 2, u = q[0] - 0.5, v = q[1] - 0.5, e = ends(p, w);
+  const end = e ? p.inv(...e[1]) : [0.5 - w[1], 0.5 + w[0]], side = (end[0] - 0.5) * -w[1] + (end[1] - 0.5) * w[0] < 0 ? -1 : 1;
+  const along = side * Math.sqrt(Math.max(0, u * u + v * v - d * d));
+  let a = ((Math.atan2(v, u) - Math.atan2(along, d)) * 180) / Math.PI;
+  a = snap(a <= -180 ? a + 360 : a > 180 ? a - 360 : a, step);
+  if (a === -180) a = 180;
+  const t = tiltShift(a, 0);
+  return { deg: a, c: snap(clamp(d + (t[0] + t[1]) / 2, -1.5, 2), 0.05) };
+};
+// The quiet column beside a plane: a hero number with its name, or the three numbers that make a line.
+const COL = [338, 428];
+const hero = (y, v, a, b = '') => txt(COL[0], y, v, 'tk-big', 'start') + txt(COL[0], y + 20, a, 'tk-s', 'start') + txt(COL[0], y + 36, b, 'tk-s', 'start');
+const recipe = (y, name, c, w, d) => line(COL[0], y - 4.5, COL[0] + 18, y - 4.5, c) + txt(COL[0] + 25, y, name, 'tk-s', 'start') + ['w₁', 'w₂', 'b'].map((t, i) => txt(COL[0], y + 23 + i * 20, t, 'tk-s', 'start') + txt(COL[1], y + 23 + i * 20, f(w[i], d), 'tk-m', 'end')).join('');
+const SHEET = sheet(18, 10, 424, 322, 10);
+
 /* ---------- 4 · AND with noisy sensors: a two-hand safety switch ---------- */
-const P4 = plane(42, 22, 284);
-const stat = (x, y, w, v, a, b = '') => sheet(x, y, w, b ? 88 : 72) + txt(x + w / 2, y + 36, v, 'tk-big') + txt(x + w / 2, y + 57, a, 'tk-s') + (b ? txt(x + w / 2, y + 74, b, 'tk-s') : '');
+const P4 = plane(60, 30, 258, -0.6, 1.6);
 const CLOUD = (() => { const r = rng(77); return PTS.map(() => Array.from({ length: 24 }, () => [gauss(r), gauss(r)])); })();
 const ENV = [['New sensors', 0.1, 0.1], ['Worn left sensor', 0.3, 0.08], ['Worn right sensor', 0.08, 0.3]];
 const andInfo = (s) => {
@@ -174,18 +248,22 @@ const andBench = {
     { type: 'range', id: 'deg', label: 'Turn the line', help: 'Which sensor the decision listens to more. You can also drag ↻.', min: -180, max: 180, step: 5, d: 0, unit: '°' },
     { type: 'range', id: 'c', label: 'Slide the line', help: 'How much evidence it wants before it starts. You can also drag ✥.', min: -1.5, max: 2, step: 0.05, d: 2 },
   ],
-  drag: (s, id, x, y, from) => ({ ...s, ...dragLine(P4, s.deg, s.c, id, x, y, 5, from) }),
+  drag: (s, id, x, y, from) => ({ ...s, ...pull(P4, s.deg, s.c, id, x, y, 5, from) }),
   draw(s) {
     const i = andInfo(s), [, sx, sy] = ENV[s.e], m = errs(s, s.e);
-    let g = planeBase(P4, i.w);
+    let g = SHEET + field(P4, i.w), miss = '';
     CLOUD.forEach((cl, k) => cl.forEach(([a, b]) => {
       const x = PTS[k][0] + a * sx, y = PTS[k][1] + b * sy, bad = fires(i.w[0] * x + i.w[1] * y + i.w[2]) !== (k === 3 ? 1 : 0);
-      if (x > P4.lo && x < P4.hi && y > P4.lo && y < P4.hi) g += bad ? `<path class="tk-dust-x" d="M${n1(P4.X(x) - 3)} ${n1(P4.Y(y) - 3)}l6 6m0-6l-6 6"/>` : k === 3 ? disc(P4.X(x), P4.Y(y), 3.6, 'tk-dust a') : rect(P4.X(x) - 3.2, P4.Y(y) - 3.2, 6.4, 6.4, 'tk-dust', 1);
+      const px = P4.X(x), py = P4.Y(y);
+      if (x < P4.lo || x > P4.hi || y < P4.lo || y > P4.hi) return;
+      if (bad) miss += `<path class="tk-miss" d="M${n1(px - 2.8)} ${n1(py - 2.8)}l5.6 5.6m0-5.6l-5.6 5.6"/>`;
+      else g += k === 3 ? disc(px, py, 2.4, 'tk-speck a') : rect(px - 2.1, py - 2.1, 4.2, 4.2, 'tk-speck');
     }));
-    PTS.forEach(([x, y], k) => { g += point(P4.X(x), P4.Y(y), k === 3 ? 1 : 0, i.ok[k]); });
-    g += lineHandles(P4, s.deg, s.c, ['shift', 'tilt']) + stat(346, 20, 102, i.right + '/4', 'perfect', 'inputs right') + stat(346, 126, 102, String(m.start), 'false', 'starts') + stat(346, 232, 102, String(m.refuse), 'wrong', 'refusals');
+    g += edge(P4, i.w) + miss + PTS.map(([x, y], k) => point(P4.X(x), P4.Y(y), k === 3 ? 1 : 0, i.ok[k], 13)).join('');
+    g += knobs(grips(P4, [i.w], 13), 0, ['shift', 'tilt']) + hero(50, `${i.right}/4`, 'perfect', 'inputs ok') + hero(146, m.start, 'false', 'starts') + hero(242, m.refuse, 'wrong', 'refusals');
     return {
-      stage: svg(346, `Left and right hand sensors with your line. ${i.right} of 4 perfect inputs right. With ${ENV[s.e][0].toLowerCase()}: ${m.start} false starts of 72, ${m.refuse} refusals of 24.`, g) + key() +
+      stage: svg(342, `Left and right hand sensors with your line. ${i.right} of 4 perfect inputs right. With ${ENV[s.e][0].toLowerCase()}: ${m.start} false starts of 72, ${m.refuse} refusals of 24.`, g) +
+        marks(['k1', 'should start'], ['k0', 'should stay off'], ['k-dust', 'real readings'], ['k-miss', 'gone wrong'], ['k-on', 'starts here']) +
         table(['sensors', 'false starts of 72', 'refusals of 24'], errAll(s).map((e, k) => ({ cells: [ENV[k][0].toLowerCase(), e.start, e.refuse], cls: k === s.e ? 'now' : '', act: `e-${k}` }))),
       read: `The machine starts when ${f(i.w[0])}x₁ ${signed(i.w[1])}x₂ ${signed(i.w[2])} ≥ 0. ${i.margin ? `The nearest perfect input is ${f(i.margin)} from your line.` : `${4 - i.right} perfect input${i.right === 3 ? ' is' : 's are'} on the wrong side.`}`,
     };
@@ -208,17 +286,24 @@ const andBench = {
 const ORI = [0.7, 1.1, -1.3], zOf = (w, [x, y]) => w[0] * x + w[1] * y + w[2];
 const grid = (n) => Array.from({ length: n * n }, (_, i) => [(i % n) / (n - 1), Math.floor(i / n) / (n - 1)]);
 const G25 = grid(5), G81 = grid(9), agree = (s, pts) => pts.filter((q) => fires(zOf(ORI, q)) === fires(zOf([s.w1, s.w2, s.b], q))).length;
+const P5 = plane(60, 30, 258, -0.2, 1.2);
 const copyBench = {
   init: { w1: 1, w2: -1, b: 1 },
   controls: [['w1', 'Chip w₁', 'Whole numbers only. The chip cannot store 0.7.'], ['w2', 'Chip w₂', 'The second weight, also a whole number.'], ['b', 'Chip b', 'The bias, also a whole number.']].map(([id, label, help]) => ({ type: 'range', id, label, help, min: -15, max: 15, step: 1, d: 0 })),
   draw(s) {
-    const c = [s.w1, s.w2, s.b], A = plane(26, 52, 190, -0.2, 1.2), B = plane(246, 52, 190, -0.2, 1.2), n = agree(s, G25), k4 = agree(s, PTS);
-    const dots = (p, w, cmp) => G25.map((q) => { const v = fires(zOf(w, q)), x = p.X(q[0]), y = p.Y(q[1]), corner = q.every((t) => t === 0 || t === 1), r = corner ? 11 : 6; if (corner) return point(x, y, v, !cmp || v === fires(zOf(ORI, q)), r); return (v ? disc(x, y, 5, 'tk-run pos') : rect(x - 4.5, y - 4.5, 9, 9, 'tk-run neg', 1.5)) + (cmp && v !== fires(zOf(ORI, q)) ? disc(x, y, 7, 'tk-tag') + `<path class="tk-tag-x" d="M${n1(x - 3)} ${n1(y - 3)}l6 6m0-6l-6 6"/>` : ''); }).join('');
-    const face = (p, w, cmp) => sheet(p.ox - 6, p.oy - 6, p.size + 12, p.size + 12, 10) + rect(p.ox, p.oy, p.size, p.size, 'tk-board', 4) + (half(p, w).out.length > 2 ? path([...toPx(p, half(p, w).out), toPx(p, half(p, w).out)[0]], 'tk-on') : '') + cord(p, half(p, w).cut) + dots(p, w, cmp);
+    // The points show what the original decides, so one plane is enough to compare both nodes.
+    const c = [s.w1, s.w2, s.b], n = agree(s, G25), k4 = agree(s, PTS);
+    const dots = G25.map((q) => {
+      const v = fires(zOf(ORI, q)), ok = v === fires(zOf(c, q)), x = P5.X(q[0]), y = P5.Y(q[1]);
+      if (q.every((t) => t === 0 || t === 1)) return point(x, y, v, ok, 13);
+      return (v ? disc(x, y, 7, 'tk-one') : rect(x - 6.5, y - 6.5, 13, 13, 'tk-zero', 2.5)) + (ok ? '' : `<path class="tk-miss" d="M${n1(x - 3)} ${n1(y - 3)}l6 6m0-6l-6 6"/>`);
+    }).join('');
+    const g = SHEET + field(P5, c) + edge(P5, ORI, 'tk-was') + edge(P5, c) + dots + recipe(40, 'chip', 'tk-edge', c, 0) + recipe(142, 'original', 'tk-was', ORI, 1) + hero(246, `${n}/25`, 'test points', 'agree');
     return {
-      stage: svg(276, `The original node and the chip. They agree on ${n} of 25 test points and ${k4} of 4 corners.`, pill(121, 22, '0.7, 1.1, −1.3') + pill(341, 22, c.map((v) => f(v, 0)).join(', '), 'on') + face(A, ORI) + face(B, c, 1) + path(toPx(B, half(B, ORI).cut), 'tk-old') + txt(121, 269, 'original', 'tk-m') + txt(341, 269, 'chip', 'tk-m')) +
-        chips([['corners that agree', `${k4} of 4`, k4 === 4 ? 'ok' : ''], ['test points that agree', `${n} of 25`, n === 25 ? 'ok' : ''], ['size |w₁|+|w₂|+|b|', String(c.reduce((t, v) => t + Math.abs(v), 0))]]),
-      read: `The chip agrees with the original on ${n} of 25 test points. The dashed line on the right is the original boundary.`,
+      stage: svg(342, `The chip’s line over the original’s. They agree on ${n} of 25 test points and ${k4} of 4 corners.`, g) +
+        marks(['k1', 'original fires'], ['k0', 'original stays silent'], ['k-miss', 'chip disagrees'], ['k-on', 'chip fires here']) +
+        chips([['corners that agree', `${k4} of 4`, k4 === 4 ? 'ok' : ''], ['size |w₁|+|w₂|+|b|', String(c.reduce((t, v) => t + Math.abs(v), 0))]]),
+      read: `The chip agrees with the original on ${n} of 25 test points. The dashed line is the original’s boundary.`,
     };
   },
   levels: [
@@ -238,7 +323,7 @@ const copyBench = {
 const OR = [0, 1, 1, 1], r6 = (v) => Number(v.toFixed(6));
 const pz = (w, k) => w[0] * PTS[k][0] + w[1] * PTS[k][1] + w[2];
 const pRight = (w, tg = OR) => PTS.filter((_, k) => fires(pz(w, k)) === tg[k]).length;
-const P6 = plane(42, 22, 256, -0.55, 1.55);
+const P6 = plane(60, 30, 258, -0.6, 1.6);
 const learnBench = {
   fresh: true, // a new position means a new pupil
   init: { eta: 0.1, w: [0.2, 0.4, -0.5], hist: [], log: [], broke: 0, last: '' },
@@ -255,17 +340,14 @@ const learnBench = {
   },
   draw(s, { L, P }) {
     const tg = L === 2 && P === 0 ? [0, 1, 1, 0] : OR, n = pRight(s.w, tg);
-    let g = planeBase(P6, s.w, { edge: false });
-    s.hist.forEach((w, i) => { const h = half(P6, w); if (h.cut.length === 2) g += path(toPx(P6, h.cut), 'tk-old').replace('/>', ` style="opacity:${(0.2 + (0.6 * (i + 1)) / s.hist.length).toFixed(2)}"/>`); });
-    g += cord(P6, half(P6, s.w).cut);
-    PTS.forEach((q, k) => { g += `<g data-act="train-${k}" class="tk-click">${disc(P6.X(q[0]), P6.Y(q[1]), 34, 'tk-hit')}${point(P6.X(q[0]), P6.Y(q[1]), tg[k], fires(pz(s.w, k)) === tg[k], 17)}</g>`; });
-    g += sheet(318, 16, 130, 162) + txt(383, 38, 'the node', 'tk-s') + ['w₁', 'w₂', 'b'].map((c, i) => {
-      const y = 62 + i * 42, m = 383, v = clamp(s.w[i], -2, 2);
-      return txt(330, y + 1, c, 'tk-m', 'start') + txt(436, y + 1, f(s.w[i], 1), 'tk-m', 'end') + rect(330, y + 9, 106, 9, 'tk-trough', 4) + rect(v < 0 ? m + v * 26 : m, y + 9, Math.max(2, Math.abs(v * 26)), 9, `tk-blk ${v < 0 ? 'neg' : 'pos'}`, 3) + line(m, y + 6, m, y + 21, 'tk-axis');
-    }).join('') + stat(318, 196, 130, `${n}/4`, 'points right', `${s.log.length} lesson${s.log.length === 1 ? '' : 's'}`);
+    const was = s.hist.at(-1);
+    let g = SHEET + field(P6, s.w) + (was ? edge(P6, was, 'tk-was') : '') + edge(P6, s.w);
+    PTS.forEach((q, k) => { g += `<g data-act="train-${k}" class="tk-click">${disc(P6.X(q[0]), P6.Y(q[1]), 34, 'tk-hit')}${point(P6.X(q[0]), P6.Y(q[1]), tg[k], fires(pz(s.w, k)) === tg[k], 13)}</g>`; });
+    g += recipe(40, 'now', 'tk-edge', s.w, 1) + (was ? recipe(142, 'before', 'tk-was', was, 1) : '') + hero(246, `${n}/4`, 'points', 'right');
     return {
-      stage: svg(316, `A node being taught. ${n} of 4 points right after ${s.log.length} lessons. w₁ ${f(s.w[0], 1)}, w₂ ${f(s.w[1], 1)}, b ${f(s.w[2], 1)}.`, g) + key() +
-        `<p class="tk-log"><span>Lessons so far</span>${s.log.length ? s.log.slice(-14).map((k) => `<b>(${PTS[k]})</b>`).join('') : '<em>none yet</em>'}</p>`,
+      stage: svg(342, `A node being taught. ${n} of 4 points right after ${s.log.length} lessons. w₁ ${f(s.w[0], 1)}, w₂ ${f(s.w[1], 1)}, b ${f(s.w[2], 1)}.`, g) +
+        marks(['k1', 'should fire'], ['k0', 'should stay silent'], ['kx', 'wrong right now'], ['k-on', 'node fires here']) +
+        `<p class="tk-log"><span>Lessons so far: ${s.log.length}</span>${s.log.length ? s.log.slice(-14).map((k) => `<b>(${PTS[k]})</b>`).join('') : ''}</p>`,
       read: s.last || `No lessons yet. ${4 - n} points start out wrong. Plan an order before you begin, because every lesson counts.`,
     };
   },
@@ -303,17 +385,21 @@ const surgeryBench = {
   act: (s, id) => ({ ...s, q: Number(id.split('-')[1]) }),
   draw(s, { L, P }) {
     const r = wired(s, PTS[s.q]), code = L === 2 && P !== null ? ['0001', '0111', '1000'][P] : '0110';
-    const wire = (x1, y1, x2, y2, on, neg) => { const m = (x1 + x2) / 2, d = `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; return `<path class="tk-cable" d="${d}"/>${on ? `<path class="tk-live ${neg ? 'neg' : ''}" d="${d}"/>` : ''}`; };
-    const c = 398, y = 124;
-    let g = r.y ? disc(c, y, 56, 'tk-glow') : '';
-    const sw = (y, v, nm) => sheet(20, y - 30, 68, 60) + rect(30, y - 4, 48, 24, `tk-switch ${v ? 'on' : ''}`, 12) + disc(v ? 66 : 42, y + 8, 9, 'tk-knob') + txt(30, y - 11, nm, 'tk-m', 'start') + txt(78, y - 11, v, 'tk-m', 'end');
-    const chip = (y, v, nm, b) => { let p = ''; for (let i = 0; i < 4; i++) p += `M${206 + i * 20} ${y - 40}v80`; return `<path class="tk-legs" d="${p}"/>` + rect(190, y - 32, 92, 64, `tk-chip ${v ? 'on' : ''}`, 7) + disc(268, y - 18, 5, `tk-led ${v ? 'on' : ''}`) + txt(202, y - 8, nm, `tk-chip-t ${v ? 'inv' : ''}`, 'start') + txt(236, y + 20, `b ${f(b)}`, `tk-chip-s ${v ? 'inv' : ''}`); };
-    const sgn = (x, y, v) => pill(x, y, v > 0 ? '+1' : '−1', v > 0 ? '' : 'neg');
-    g += sw(62, r.a, 'x₁') + sw(212, r.b, 'x₂') + wire(88, 56, 190, 52, r.a, s.s1 < 0) + wire(88, 206, 190, 78, r.b, s.s1 < 0) + wire(88, 68, 190, 196, r.a, s.s2 < 0) + wire(88, 218, 190, 222, r.b, s.s2 < 0) + sgn(146, 30, s.s1) + sgn(146, 244, s.s2) + chip(62, r.h1, 'h₁', s.b1) + chip(212, r.h2, 'h₂', s.b2) + wire(282, 62, 366, 128, r.h1, s.s3 < 0) + wire(282, 212, 378, 146, r.h2, s.s3 < 0) + sgn(326, 52, s.s3);
-    if (r.y) g += `<path class="tk-rays" d="${Array.from({ length: 7 }, (_, i) => { const a = (-156 + i * 22) * Math.PI / 180; return `M${n1(c + Math.cos(a) * 46)} ${n1(y + Math.sin(a) * 46)}L${n1(c + Math.cos(a) * 58)} ${n1(y + Math.sin(a) * 58)}`; }).join('')}"/>`;
-    g += `<path class="tk-bulb ${r.y ? 'on' : ''}" d="M${c - 17} ${y + 42}C${c - 17} ${y + 26} ${c - 35} ${y + 20} ${c - 35} ${y - 2}A35 35 0 0 1 ${c + 35} ${y - 2}C${c + 35} ${y + 20} ${c + 17} ${y + 26} ${c + 17} ${y + 42}Z"/>` + rect(c - 17, y + 42, 34, 9, 'tk-cap', 2) + rect(c - 14, y + 53, 28, 8, 'tk-cap', 2) + txt(c, y + 9, r.y, `tk-big ${r.y ? 'inv' : ''}`) + txt(c, y + 84, 'lamp', 'tk-m') + txt(c, y + 103, `b ${f(s.b3)}`, 'tk-s');
+    // One straight wire per connection. The sign sits where wires enter a node; a live wire takes the sign’s colour.
+    const A = 66, B = 184, M = (A + B) / 2, hx = 222, lx = 384;
+    const wire = (x1, y1, x2, y2, on, v) => line(x1, y1, x2, y2, `tk-link ${on ? (v > 0 ? 'pos' : 'neg') : ''}`);
+    const entry = (x, y, v) => (v > 0 ? disc(x, y, 9, 'tk-one') : rect(x - 8.5, y - 8.5, 17, 17, 'tk-zero', 3)) + `<path class="tk-glyph" d="M${x - 4} ${y}h8${v > 0 ? `M${x} ${y - 4}v8` : ''}"/>`;
+    const face = (x, y, v, r) => (v ? disc(x, y, r, 'tk-one') : rect(x - r * 0.92, y - r * 0.92, r * 1.84, r * 1.84, 'tk-zero', 6)) + txt(x, y + 6, v, 'tk-v');
+    const sw = (y, v, nm) => rect(36, y - 13, 52, 26, `tk-rocker ${v ? 'on' : ''}`, 13) + disc(v ? 75 : 49, y, 9, 'tk-knob') + txt(62, y + 42, `${nm} = ${v}`, 'tk-m');
+    const node = (y, v, nm, b) => face(hx, y, v, 24) + txt(hx, y + 42, nm, 'tk-m') + txt(hx, y + 58, `bias ${f(b)}`, 'tk-s');
+    let g = sheet(18, 10, 424, 266, 10);
+    g += [[A, A, r.a, s.s1], [B, B, r.b, s.s2], [A, B, r.a, s.s2], [B, A, r.b, s.s1]].sort((a, b) => a[2] - b[2]).map(([y1, y2, on, v]) => wire(88, y1, hx - 42, y2, on, v)).join('');
+    g += [[A, r.h1], [B, r.h2]].sort((a, b) => a[1] - b[1]).map(([y, on]) => wire(hx + 22, y, lx - 54, M, on, s.s3)).join('');
+    g += [[hx - 42, A, 20], [hx - 42, B, 20], [lx - 54, M, 17]].map(([x, y, w]) => line(x, y, x + w, y, 'tk-stub')).join('');
+    g += sw(A, r.a, 'x₁') + sw(B, r.b, 'x₂') + entry(hx - 42, A, s.s1) + entry(hx - 42, B, s.s2) + entry(lx - 54, M, s.s3) + node(A, r.h1, 'h₁', s.b1) + node(B, r.h2, 'h₂', s.b2);
+    g += disc(lx, M, 38, `tk-bezel ${r.y ? 'on' : ''}`) + face(lx, M, r.y, 24) + txt(lx, M + 58, `lamp ${r.y ? 'on' : 'off'}`, 'tk-m') + txt(lx, M + 74, `bias ${f(s.b3)}`, 'tk-s');
     return {
-      stage: svg(272, `Two switches at (${PTS[s.q]}). Hidden nodes say ${r.h1} and ${r.h2}. The lamp is ${r.y ? 'on' : 'off'}.`, g) +
+      stage: svg(286, `Two switches at (${PTS[s.q]}). Hidden nodes say ${r.h1} and ${r.h2}. The lamp is ${r.y ? 'on' : 'off'}.`, g) +
         table(['switches', 'h₁', 'h₂', 'lamp', 'should be'], PTS.map((q, k) => { const v = wired(s, q), ok = String(v.y) === code[k]; return { cells: [q.join(' '), v.h1, v.h2, v.y, `${code[k]} ${ok ? '✓' : '✕'}`], cls: `${k === s.q ? 'now' : ''} ${ok ? '' : 'no'}`, act: `q-${k}` }; })),
       read: `Right now this wiring is ${GATES[lamp(s)]}. It survives ${sturdy(s, code)} of 6 small bias drifts.`,
     };
@@ -338,14 +424,20 @@ const gradBench = {
     { type: 'range', id: 'n', label: 'Lessons', help: 'How many times the same mistake is corrected.', min: 1, max: 8, step: 1, d: 0 },
   ],
   draw(s) {
-    const r = teach8(s), base = 168, k = 118;
-    let g = sheet(18, 14, 424, 180, 10) + txt(32, 36, 'first lesson: gradient = error × activity', 'tk-m', 'start') + line(36, base, 426, base, 'tk-axis');
-    r.h.forEach((h, i) => { const x = 40 + i * 132, w = h * 112, H = r.a0 * k; g += rect(x, base - H, 112, H, 'tk-trough', 3) + rect(x, base - H, w, H, 'tk-area neg', 2) + (w > 44 ? txt(x + w / 2, base - H / 2 + 5, f(r.a0 * h, 2), 'tk-m inv') : txt(x + w + 8, base - H / 2 + 5, f(r.a0 * h, 2), 'tk-m', 'start')) + txt(x + 56, base + 18, `h${'₁₂₃'[i]} = ${f(h, 1)}`, 'tk-s'); });
-    g += sheet(18, 206, 204, 144, 10) + txt(30, 228, 'weights', 'tk-m', 'start') + r.w.map((v, i) => { const y = 250 + i * 32, X = (u) => 126 + clamp(u, -1.6, 1.6) * 54; return txt(30, y + 5, `w${'₁₂₃'[i]}`, 'tk-s', 'start') + rect(44, y - 6, 168, 12, 'tk-trough', 4) + rect(Math.min(X(v), X(W8[i])), y - 6, Math.abs(X(v) - X(W8[i])), 12, 'tk-blk neg', 2) + line(X(W8[i]), y - 9, X(W8[i]), y + 9, 'tk-axis') + disc(X(v), y, 7, 'tk-grip'); }).join('') + txt(212, 343, 'bar = how far each moved', 'tk-s', 'end');
-    const X = (i) => 262 + (i / s.n) * 164, Y = (a) => 330 - a * 84;
-    g += sheet(238, 206, 204, 144, 10) + txt(250, 228, 'output a (wants 0)', 'tk-m', 'start') + line(262, 330, 428, 330, 'tk-axis') + path(r.as.map((a, i) => [X(i), Y(a)]), 'tk-string') + r.as.map((a, i) => disc(X(i), Y(a), 4.5, 'tk-run pos')).join('');
+    // One column per hidden unit. Top: its blame, error high and activity wide. Below: how far that pulls its weight.
+    const r = teach8(s), base = 158, k = 90, W = 102, cx = (i) => 78 + i * 124, lo = -3.4, hi = 1.4, top = base - r.a0 * k;
+    let g = sheet(18, 10, 424, 262, 10) + txt(32, 34, 'blame = error × activity', 'tk-m', 'start') + txt(428, 34, 'first lesson', 'tk-s', 'end');
+    g += line(cx(0), base, cx(2) + W, base, 'tk-axis') + line(cx(0), top, cx(2) + W, top, 'tk-grid') + txt(70, base + 4, '0', 'tk-s', 'end') + txt(70, top + 4, f(r.a0), 'tk-s', 'end') + txt(70, top - 14, 'error', 'tk-s', 'end');
+    r.h.forEach((h, i) => {
+      const x = cx(i), X = (v) => x + ((clamp(v, lo, hi) - lo) / (hi - lo)) * W, y = 212, u = '₁₂₃'[i];
+      g += rect(x, top, W, base - top, 'tk-full') + (h ? rect(x, top, h * W, base - top, 'tk-blame') : '') + txt(x + W / 2, top - 8, f(r.a0 * h), 'tk-m') + txt(x + W / 2, base + 18, `h${u} = ${f(h, 1)}`, 'tk-s');
+      g += line(x, y, x + W, y, 'tk-axis') + line(X(W8[i]), y - 9, X(W8[i]), y + 9, 'tk-needle thin') + line(X(r.w[i]), y, X(W8[i]), y, 'tk-moved') + disc(X(r.w[i]), y, 6, 'tk-grip') + txt(x + W / 2, y + 30, `w${u} now ${f(r.w[i])}`, 'tk-m') + txt(x + W / 2, y + 46, `was ${f(W8[i])}`, 'tk-s');
+    });
+    const X = (i) => cx(0) + 8 + (i / s.n) * (cx(2) + W - cx(0) - 32), Y = (a) => 396 - a * 62;
+    g += sheet(18, 288, 424, 144, 10) + txt(32, 312, 'output a after each lesson', 'tk-m', 'start') + line(cx(0), Y(1), cx(2) + W, Y(1), 'tk-grid') + line(cx(0), Y(0), cx(2) + W, Y(0), 'tk-goal');
+    g += txt(70, Y(1) + 4, '1', 'tk-s', 'end') + txt(70, Y(0) + 4, 'aim 0', 'tk-s', 'end') + r.as.map((a, i) => txt(X(i), 417, i, 'tk-s')).join('') + path(r.as.map((a, i) => [X(i), Y(a)]), 'tk-curve') + r.as.map((a, i) => disc(X(i), Y(a), 4.5, 'tk-hub')).join('') + txt(X(s.n), Y(r.a) + (r.a > 0.55 ? 20 : -11), f(r.a), 'tk-m');
     return {
-      stage: svg(364, `Three hidden units share one mistake. The output falls from ${f(r.a0)} to ${f(r.a)}. Weights move by ${r.mv.map((v) => f(v)).join(', ')}.`, g),
+      stage: svg(442, `Three hidden units share one mistake. The output falls from ${f(r.a0)} to ${f(r.a)}. Weights move by ${r.mv.map((v) => f(v)).join(', ')}.`, g),
       read: `The network said ${f(r.a0)} and should have said 0. After ${s.n} lesson${s.n > 1 ? 's' : ''} it says ${f(r.a)}. The weights moved by ${r.mv.map((v) => f(v)).join(', ')}.`,
     };
   },
@@ -391,7 +483,24 @@ function makeNet(seed, depth, width, bend) {
   return net;
 }
 const netScore = (net) => PTS.filter(([x, y], k) => fires(net(x, y)) === XOR[k]).length;
-const P9 = plane(28, 24, 212);
+const P9 = plane(50, 46, 166);
+// The region where a field is 0 or more, as one smooth outline: every small cell is cut along a straight line.
+function region(p, field, cells = 44) {
+  const d = (p.hi - p.lo) / cells, v = Array.from({ length: cells + 1 }, (_, j) => Array.from({ length: cells + 1 }, (_, i) => field(p.lo + i * d, p.lo + j * d)));
+  const at = (q) => q.map(([x, y]) => `${p.X(x).toFixed(2)} ${p.Y(y).toFixed(2)}`).join('L');
+  let fill = '', edge = '';
+  for (let j = 0; j < cells; j++) for (let i = 0, run = -1; i <= cells; i++) {
+    const c = i < cells ? [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [p.lo + a * d, p.lo + b * d, v[b][a]]) : [], n = c.filter((q) => q[2] >= 0).length, full = i < cells && n === 4;
+    if (full && run < 0) run = i;
+    if (!full && run >= 0) { const [x0, x1, y0, y1] = [run, i, j, j + 1].map((t) => p.lo + t * d); fill += `M${at([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}Z`; run = -1; }
+    if (!n || full) continue;
+    const out = [], cut = [];
+    c.forEach((a, m) => { const b = c[(m + 1) % 4]; if (a[2] >= 0) out.push(a); if (a[2] >= 0 !== b[2] >= 0) { const t = a[2] / (a[2] - b[2]), q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; out.push(q); cut.push(q); } });
+    fill += `M${at(out)}Z`;
+    for (let m = 0; m + 1 < cut.length; m += 2) edge += `M${at([cut[m], cut[m + 1]])}`;
+  }
+  return `<path class="tk-on" d="${fill}"/><path class="tk-cord" d="${edge}"/>`;
+}
 const design = (s) => `${s.depth}-${s.width}-${s.bend}`;
 const parts = (s) => 3 * s.width + (s.depth - 1) * s.width * (s.width + 1) + s.width + 1;
 const tally = (s) => s.seen[design(s)] ?? [0, 0, 0, 0, 0];
@@ -414,21 +523,22 @@ const depthBench = {
     return { ...s, tries: s.tries + n, seen: { ...s.seen, [design(s)]: t }, net: { d: design(s), seed } };
   },
   draw(s) {
-    const n = shown(s), net = n === null ? null : makeNet(s.net.seed, s.depth, s.width, s.bend), cells = 53, k = 212 / cells;
-    let g = sheet(22, 18, 224, 224, 10) + rect(28, 24, 212, 212, 'tk-board', 4), d = '';
-    if (net) for (let j = 0; j < cells; j++) for (let i = 0, run = -1; i <= cells; i++) { const on = i < cells && fires(net(...P9.inv(28 + (i + 0.5) * k, 24 + (j + 0.5) * k))); if (on && run < 0) run = i; if (!on && run >= 0) { d += `M${n1(28 + run * k)} ${n1(24 + j * k)}h${n1((i - run) * k)}v${n1(k + 0.2)}h${n1(-(i - run) * k)}z`; run = -1; } }
-    g += `<path class="tk-on" d="${d}"/>` + weave(P9) + PTS.map(([x, y], i) => point(P9.X(x), P9.Y(y), XOR[i], !net || fires(net(x, y)) === XOR[i])).join('');
-    // the design, drawn as columns of nodes
-    const cols = [2, ...Array(s.depth).fill(s.width), 1], cx = (i) => 278 + (i * 150) / (cols.length - 1), cy = (m, j) => 130 + (j - (m - 1) / 2) * 30;
-    g += sheet(260, 18, 184, 224, 10);
-    cols.slice(1).forEach((m, i) => { for (let a = 0; a < cols[i]; a++) for (let b = 0; b < m; b++) g += line(cx(i), cy(cols[i], a), cx(i + 1), cy(m, b), 'tk-tick thin'); });
-    cols.forEach((m, i) => { const mid = i && i < cols.length - 1; for (let j = 0; j < m; j++) g += disc(cx(i), cy(m, j), 10, mid ? `tk-run ${s.bend ? 'pos' : 'neg'}` : 'tk-run win') + (mid ? `<path class="tk-glyph" d="M${n1(cx(i) - 5)} ${n1(cy(m, j) + (s.bend ? 3 : 4))}${s.bend ? 'c5 0 5 -6 10 -6' : 'l10 -8'}"/>` : ''); });
-    g += txt(352, 228, `${parts(s)} numbers to set`, 'tk-m');
+    const n = shown(s), net = n === null ? null : makeNet(s.net.seed, s.depth, s.width, s.bend), p = P9, end = p.oy + p.size;
+    let g = sheet(18, 10, 212, 250, 10) + txt(32, 34, net ? 'best of the last batch' : 'not trained yet', 'tk-m', 'start') + rect(p.ox, p.oy, p.size, p.size, 'tk-board') + (net ? region(p, net) : '');
+    for (const v of [0, 1]) g += line(p.X(v), p.oy, p.X(v), end, 'tk-grid') + line(p.ox, p.Y(v), p.ox + p.size, p.Y(v), 'tk-grid') + txt(p.X(v), end + 18, v, 'tk-s') + txt(p.ox - 8, p.Y(v) + 4, v, 'tk-s', 'end');
+    g += line(p.ox, end, p.ox + p.size, end, 'tk-axis') + line(p.ox, p.oy, p.ox, end, 'tk-axis') + txt(p.ox + p.size, end + 18, 'x₁', 'tk-s', 'end') + txt(p.ox - 8, p.oy + 10, 'x₂', 'tk-s', 'end');
+    g += PTS.map(([x, y], i) => point(p.X(x), p.Y(y), XOR[i], !net || fires(net(x, y)) === XOR[i], 13)).join('');
+    // The design, drawn as columns of nodes. Links stay faint: the count above says how many numbers they hold.
+    const cols = [2, ...Array(s.depth).fill(s.width), 1], cx = (i) => 276 + (i * 136) / (cols.length - 1), cy = (m, j) => 137 + (j - (m - 1) / 2) * 28;
+    g += sheet(246, 10, 196, 250, 10) + txt(260, 34, `${parts(s)} numbers to set`, 'tk-m', 'start');
+    cols.slice(1).forEach((m, i) => { for (let a = 0; a < cols[i]; a++) for (let b = 0; b < m; b++) g += line(cx(i), cy(cols[i], a), cx(i + 1), cy(m, b), 'tk-thread'); });
+    cols.forEach((m, i) => { const mid = i && i < cols.length - 1; for (let j = 0; j < m; j++) { const x = cx(i), y = cy(m, j); g += !mid ? disc(x, y, 9, 'tk-knob') : (s.bend ? disc(x, y, 9, 'tk-run') : rect(x - 8.5, y - 8.5, 17, 17, 'tk-run neg', 3)) + `<path class="tk-glyph" d="M${n1(x - 5)} ${n1(y + 3)}${s.bend ? 'c5 0 5 -6 10 -6' : 'l10 -6'}"/>`; } });
+    g += txt(cx(0), 246, 'in', 'tk-s') + txt((cx(0) + cx(cols.length - 1)) / 2, 246, s.bend ? 'tanh' : 'linear', 'tk-s') + txt(cx(cols.length - 1), 246, 'out', 'tk-s');
     const t = tally(s), top = Math.max(1, ...t);
-    g += sheet(22, 258, 422, 112) + txt(34, 278, 'this design: points right', 'tk-m', 'start') + txt(432, 278, `${add5(t)} trained`, 'tk-s', 'end') + t.map((v, i) => { const x = 40 + i * 80, h = v ? Math.max(3, (v / top) * 50) : 0; return rect(x, 290, 64, 50, 'tk-trough', 3) + rect(x, 340 - h, 64, h, `tk-blk ${i === 4 ? 'win' : s.bend ? 'pos' : 'neg'}`, 3) + txt(x + 32, 358, `${i}/4: ${v}`, 'tk-s'); }).join('');
+    g += sheet(18, 276, 424, 136, 10) + txt(32, 300, 'points right, out of 4', 'tk-m', 'start') + txt(428, 300, `${add5(t)} trained`, 'tk-s', 'end') + line(32, 380, 428, 380, 'tk-axis') + t.map((v, i) => { const x = 72 + i * 79, h = v ? Math.max(2, (v / top) * 46) : 0; return (v ? rect(x - 22, 380 - h, 44, h, `tk-count ${i === 4 ? 'all' : ''}`) : '') + txt(x, 374 - h, v, v ? 'tk-m' : 'tk-s') + txt(x, 399, i, i === 4 ? 'tk-m' : 'tk-s'); }).join('');
     const rows = Object.entries(s.seen).slice(-5).map(([key9, v]) => { const [a, b, c] = key9.split('-').map(Number), m = add5(v); return { cells: [`${a} × ${b}`, c ? 'tanh' : 'linear', parts({ depth: a, width: b }), m, v[4], pct((100 * v[4]) / m, 1)], cls: key9 === design(s) ? 'now' : '' }; });
     return {
-      stage: svg(384, `A network with ${s.depth} hidden layers of ${s.width}, ${s.bend ? 'tanh' : 'linear'}, ${parts(s)} numbers. ${n === null ? 'Not trained yet.' : `The best of the last batch gets ${n} of 4 right.`}`, g) + (rows.length ? table(['layers × nodes', 'inside', 'numbers', 'trained', '4/4', 'success'], rows, 'data-plain') : key()),
+      stage: svg(422, `A network with ${s.depth} hidden layers of ${s.width}, ${s.bend ? 'tanh' : 'linear'}, ${parts(s)} numbers. ${n === null ? 'Not trained yet.' : `The best of the last batch gets ${n} of 4 right.`}`, g) + (rows.length ? table(['layers <span>× nodes</span>', 'inside', 'numbers', 'runs', '4/4', 'success'], rows, 'data-plain') : key()),
       read: n === null ? `This design has ${parts(s)} numbers to set. Train it to see what it can do.` : `Best of the last batch: ${n} of 4. This design has learned XOR in ${t[4]} of ${add5(t)} trainings. ${s.tries} trainings used in total.`,
     };
   },
@@ -446,8 +556,8 @@ const depthBench = {
 };
 
 /* ---------- 10 · fold the paper ---------- */
-const P10 = plane(28, 50, 200);
-const H10 = plane(254, 50, 184);
+const P10 = plane(60, 62, 206);
+const H10 = plane(299, 101, 128);
 const hid = (s) => {
   const a = tiltShift(s.d1, s.c1), b = tiltShift(s.d2, s.c2), at = (w, [x, y]) => w[0] * x + w[1] * y + w[2];
   const map = PTS.map((q) => [fires(at(a, q)), fires(at(b, q))]), code = map.map((m) => m.join(''));
@@ -463,22 +573,39 @@ const spaceBench = {
     { type: 'range', id: 'd' + n, label: `Line ${n}: turn`, name: 'Turn of each line', help: n === 1 ? 'Each line is one hidden node asking a yes-or-no question about a point. You can also drag ↻.' : '', min: -180, max: 180, step: 15, d: 0, unit: '°' },
     { type: 'range', id: 'c' + n, label: `Line ${n}: slide`, name: 'Slide of each line', help: n === 1 ? 'Moves the line across the paper. You can also drag ✥.' : '', min: -1.5, max: 1.5, step: 0.05, d: 2 },
   ]),
-  drag(s, id, x, y, from) { const n = id[1], r = dragLine(P10, s['d' + n], s['c' + n], id[0] === 's' ? 'shift' : 'tilt', x, y, 15, { deg: from['d' + n], c: from['c' + n] }); return { ...s, ['d' + n]: r.deg, ['c' + n]: clamp(r.c, -1.5, 1.5) }; },
+  drag(s, id, x, y, from) { const n = id[1], r = pull(P10, s['d' + n], s['c' + n], id[0] === 's' ? 'shift' : 'tilt', x, y, 15, { deg: from['d' + n], c: from['c' + n] }); return { ...s, ['d' + n]: r.deg, ['c' + n]: clamp(r.c, -1.5, 1.5) }; },
   draw(s) {
-    const i = hid(s), used = {};
-    const wash = (w, c) => { const h = half(P10, w); return h.out.length > 2 ? path([...toPx(P10, h.out), toPx(P10, h.out)[0]], `tk-wash ${c}`) : ''; };
-    const lineNo = (w, n) => toPx(P10, half(P10, w).cut).slice(0, 1).map(([x, y]) => disc(x, y, 9, `tk-pin l${n}`) + txt(x, y + 4.5, n, 'tk-s inv')).join('');
-    let g = pill(128, 24, 'input paper') + sheet(22, 44, 212, 212, 4) + wash(i.a, 'l1') + wash(i.b, 'l2') + weave(P10);
-    g += `<path class="tk-fold" d="M208 256L234 230V256Z"/><path class="tk-ear" d="M208 256V234A4 4 0 0 1 212 230H234Z"/>`;
-    g += cord(P10, half(P10, i.a).cut, 'l1') + cord(P10, half(P10, i.b).cut, 'l2') + lineNo(i.a, 1) + lineNo(i.b, 2) + PTS.map(([x, y], k) => point(P10.X(x), P10.Y(y), XOR[k])).join('');
-    g += lineHandles(P10, s.d1, s.c1, ['s1', 't1'], 'l1') + lineHandles(P10, s.d2, s.c2, ['s2', 't2'], 'l2');
-    g += pill(346, 24, 'hidden trays');
-    for (const p of [0, 1]) for (const q of [0, 1]) { const x = H10.X(p) - 42, y = H10.Y(q) - 42, on = i.sep && i.sep[0] * p + i.sep[1] * q + i.sep[2] >= 0; g += sheet(x, y, 84, 84, 10) + rect(x + 6, y + 6, 72, 72, `tk-tray ${on ? 'on' : ''}`, 6) + txt(x + 12, y + 20, `${p}${q}`, 'tk-s', 'start'); }
-    i.map.forEach(([p, q], k) => { const c = `${p}${q}`, n = (used[c] = (used[c] ?? -1) + 1), same = i.code.filter((m) => m === c).length; const x = H10.X(p) + (same > 1 ? (n % 2 ? 17 : -17) : 0), y = H10.Y(q) + (same > 2 ? (n > 1 ? 21 : -6) : 4); g += point(x, y, XOR[k], true, same > 2 ? 12 : 13); });
-    if (i.sep) g += cord(H10, half(H10, i.sep).cut, 'win');
-    g += txt(H10.X(0.5), 252, 'tray = lines 1 and 2', 'tk-s');
+    const i = hid(s), W = [i.a, i.b], h = grips(P10, W, 13, 18), used = {}, in10 = (w, x, y) => { const q = P10.inv(x, y); return (w[0] * q[0] + w[1] * q[1] + w[2]) * P10.k; };
+    const pts = PTS.map(([x, y]) => [P10.X(x), P10.Y(y), 14]), foot = P10.oy + P10.size, right = P10.ox + P10.size;
+    let g = sheet(18, 10, 424, 300, 10) + txt(32, 34, 'input paper', 'tk-m', 'start') + txt(300, 34, 'hidden trays', 'tk-m', 'start') + field(P10) + W.map((w) => edge(P10, w)).join('');
+    // Each line wears its number at the end that has no handle.
+    const busy = [...h.held];
+    const tags = W.map((w, n) => {
+      const a = h.slide[n], beside = () => { for (let d = 23; d < 70; d += 4) for (let k = 0; k < 16; k++) { const q = [a[0] + d * Math.cos(k * 0.3927), a[1] + d * Math.sin(k * 0.3927)]; if (q[0] > P10.ox + 8 && q[0] < right - 8 && q[1] > P10.oy + 8 && q[1] < foot - 8 && clear(q, [...pts, ...busy], 8)) return q; } return a; };
+      const t = (h.e[n] && slot(h.e[n], 0, [...pts, ...busy], 8)) || beside();
+      busy.push([...t, 10]);
+      return disc(...t, 8.5, 'tk-no') + txt(t[0], t[1] + 4.5, n + 1, 'tk-s tk-no-t');
+    }).join('');
+    // Each piece of the paper carries the name of the tray it empties into.
+    for (const p of [1, 0]) for (const q of [1, 0]) {
+      const spots = [];
+      for (let x = P10.ox + 14; x < right - 12; x += 8) for (let y = P10.oy + 12; y < foot - 10; y += 8) {
+        const u = in10(i.a, x, y) * (p ? 1 : -1), v = in10(i.b, x, y) * (q ? 1 : -1), room = Math.min(u, v, ...[...pts, ...busy].map((t) => Math.hypot(t[0] - x, t[1] - y) - t[2]), 22);
+        if (Math.min(u, v) > 0) spots.push([x, y, room]);
+      }
+      const mx = mean(spots.map((t) => t[0])), my = mean(spots.map((t) => t[1])), score = (t) => t[2] - Math.hypot(t[0] - mx, t[1] - my) * 0.12;
+      const best = spots.filter((t) => t[2] >= 13).sort((a, b) => score(b) - score(a))[0];
+      if (best) g += txt(best[0], best[1] + 4.5, `${p}${q}`, 'tk-s');
+    }
+    g += PTS.map(([x, y], k) => point(P10.X(x), P10.Y(y), XOR[k], true, 13)).join('') + tags + knobs(h, 0, ['s1', 't1']) + knobs(h, 1, ['s2', 't2']);
+    for (const p of [0, 1]) for (const q of [0, 1]) { const x = H10.X(p), y = H10.Y(q), on = i.sep && i.sep[0] * p + i.sep[1] * q + i.sep[2] >= 0; g += rect(x - 31, y - 31, 62, 62, `tk-bin ${on ? 'on' : ''}`, 6) + txt(x, q ? y - 41 : y + 51, `${p}${q}`, 'tk-s'); }
+    if (i.sep) g += edge(H10, i.sep, 'tk-cut');
+    // Points that share a tray line up beside the cut, never across it.
+    const [u, v] = i.sep ? [i.sep[1], i.sep[0]].map((t) => t / Math.hypot(i.sep[0], i.sep[1])) : [1, 0];
+    i.map.forEach(([p, q], k) => { const c = `${p}${q}`, n = (used[c] = (used[c] ?? -1) + 1), same = i.code.filter((m) => m === c).length, t = n % 2 ? 1 : -1; g += point(H10.X(p) + (same > 2 ? t * 13 : same > 1 ? t * u * 15 : 0), H10.Y(q) + (same > 2 ? (n > 1 ? 13 : -13) : same > 1 ? t * v * 15 : 0), XOR[k], true, 11); });
+    g += txt(300, foot + 8, '10 = yes to 1,', 'tk-s', 'start') + txt(300, foot + 26, 'no to 2', 'tk-s', 'start');
     return {
-      stage: svg(272, `Left: four XOR points and two movable hidden lines. Right: four trays showing where the hidden layer sends them. ${i.sep ? 'One line separates the classes there.' : 'No single line separates them there.'}`, g) +
+      stage: svg(320, `Left: four XOR points and two movable hidden lines. Right: four trays showing where the hidden layer sends them. ${i.sep ? 'One line separates the classes there.' : 'No single line separates them there.'}`, g) +
         chips([['trays in use', String(i.trays.length)], ['nearest point to a line', f(i.room)], ['one straight cut', i.sep ? 'works' : 'fails', i.sep ? 'ok' : '']]),
       read: `The four points land on ${i.map.map((m) => `(${m})`).join(' ')}. ${i.sep ? 'One straight cut now separates the classes.' : i.clash ? 'A 1 and a 0 share a tray, so no later node can tell them apart.' : 'Every tray is pure, but no single straight cut separates them.'}`,
     };
@@ -518,6 +645,24 @@ function fit(data, d, lam) {
 const err = (fn, data) => Math.sqrt(mean(data.map(([x, y]) => (fn(x) - y) ** 2)));
 const SMOOTH = [0, 0.0005, 0.005, 0.05, 0.5], models = {};
 const model = (s, deg = s.deg) => (models[`${s.n}-${deg}-${s.lam}`] ??= (() => { const d = TRAIN.slice(0, s.n), fn = fit(d, deg, SMOOTH[s.lam]); return { fn, tr: err(fn, d), te: err(fn, TEST), fin: err(fn, FINAL), worst: Math.max(...FINAL.map(([x, y]) => Math.abs(fn(x) - y))) }; })());
+// Cut a drawn line where it leaves the panel. Each trip outside is reported once: [x in the middle of the trip, went up?].
+const inside = (pts, top, bot) => {
+  const segs = [], trips = []; let seg = [], out = null;
+  const side = ([, y]) => (y < top ? -1 : y > bot ? 1 : 0), cross = (a, b, y) => [a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]), y];
+  pts.forEach((p, i) => {
+    const q = pts[i - 1], now = side(p), was = q ? side(q) : now;
+    if (now !== was) {
+      if (was) { const c = cross(q, p, was < 0 ? top : bot); trips.push([(out + c[0]) / 2, was < 0]); seg = [c]; out = null; }
+      if (now) { const c = cross(q, p, now < 0 ? top : bot); seg.push(c); segs.push(seg); seg = []; out = c[0]; }
+    } else if (now && out === null) out = p[0];
+    if (!now) seg.push(p);
+  });
+  if (seg.length > 1) segs.push(seg);
+  if (out !== null) trips.push([(out + pts.at(-1)[0]) / 2, side(pts.at(-1)) < 0]);
+  return { segs, trips };
+};
+const offMark = (x, y, up) => `<path class="tk-tri" d="M${n1(x)} ${n1(up ? y - 8 : y + 8)}l4.500 ${up ? 7 : -7}h-9z"/>`;
+const square = (x, y, r, c) => rect(x - r, y - r, 2 * r, 2 * r, c, 1.5);
 const fitBench = {
   init: { deg: 1, n: 12, lam: 0, show: 0, peek: 0 },
   controls: [
@@ -528,17 +673,27 @@ const fitBench = {
   ],
   after: (s) => (s.show ? { ...s, peek: 1 } : s),
   draw(s) {
-    const m = model(s), all = Array.from({ length: 11 }, (_, i) => model(s, i + 1)), X = (x) => 30 + x * 400, Y = (y) => 104 - clamp(y, -9, 9) * 48;
-    let holes = ''; for (let i = 0; i < 21; i++) for (let j = 0; j < 9; j++) holes += `M${30 + i * 20} ${24 + j * 20}h.01`;
-    let g = sheet(18, 12, 424, 184, 10) + `<path class="tk-holes" d="${holes}"/>`;
-    if (s.show) g += TEST.map(([x, y]) => rect(X(x) - 4, Y(y) - 4, 8, 8, 'tk-test', 2)).join('');
-    const c = []; for (let x = 0; x <= 1.0001; x += 0.005) c.push([X(x), Y(m.fn(x))]);
-    g += `<svg x="18" y="12" width="424" height="184" viewBox="18 12 424 184">${path(c, 'tk-string')}</svg>` + TRAIN.slice(0, s.n).map(([x, y]) => disc(X(x), Y(y), 6.5, 'tk-train')).join('');
-    const EX = (d) => 52 + (d - 1) * 36, EH = (e) => clamp(e, 0, 1) * 84;
-    g += sheet(18, 214, 424, 144, 10) + txt(32, 236, 'typical error, by flexibility', 'tk-m', 'start') + rect(EX(s.deg) - 17, 244, 34, 108, 'tk-pick-col', 6) + line(32, 334, 430, 334, 'tk-axis');
-    g += all.map((v, i) => { const x = EX(i + 1), w = s.show ? 11 : 20; return rect(s.show ? x - 12 : x - 10, 334 - EH(v.tr), w, EH(v.tr), 'tk-blk pos', 2) + (s.show ? rect(x + 1, 334 - EH(v.te), 11, EH(v.te), 'tk-blk neg', 2) + (v.te > 1 ? txt(x + 6, 246, '↑', 'tk-s') : '') : '') + txt(x, 350, i + 1, 'tk-s'); }).join('');
+    // Above: the curve among the points, each point tied to it by its miss. Below: the typical miss at every flexibility.
+    const m = model(s), all = Array.from({ length: 11 }, (_, i) => model(s, i + 1)), data = TRAIN.slice(0, s.n);
+    const X = (x) => 64 + x * 364, top = 54, bot = 210, Y = (y) => 132 - y * 52, r = s.n > 24 ? 3.5 : 4.5;
+    const c = []; for (let x = 0; x <= 1.0001; x += 0.0025) c.push([X(x), Y(m.fn(x))]);
+    const cut = inside(c, top, bot), miss = (pts, k) => pts.map(([x, y]) => line(X(x), Y(y), X(x), clamp(Y(m.fn(x)), top, bot), `tk-err ${k}`)).join('');
+    let g = sheet(18, 10, 424, 236, 10) + txt(32, 34, 'output y', 'tk-m', 'start') + [1, 0, -1].map((v) => line(64, Y(v), 428, Y(v), 'tk-grid') + txt(55, Y(v) + 4, f(v, 0), 'tk-s', 'end')).join('');
+    const green = (x, y) => disc(x, y, 4.5, 'tk-train'), pink = (x, y) => square(x, y, 4, 'tk-prac');
+    g += names(428, 34, [['training', green], ...(s.show ? [['practice test', pink]] : [])]);
+    g += (s.show ? miss(TEST, 'neg') : '') + miss(data, 'pos') + (s.show ? TEST.map(([x, y]) => square(X(x), Y(y), 3.5, 'tk-prac')).join('') : '');
+    g += cut.segs.map((q) => path(q, 'tk-curve')).join('') + cut.trips.map(([x, up]) => offMark(x, up ? top : bot, up)).join('') + data.map(([x, y]) => disc(X(x), Y(y), r, 'tk-train')).join('');
+    g += (cut.trips.length ? offMark(68, 235, true) + txt(80, 235, 'curve leaves the chart', 'tk-s', 'start') : '') + txt(428, 235, 'input x', 'tk-s', 'end');
+    const EX = (d) => 82 + (d - 1) * 33.2, EY = (e) => 386 - e * 84, two = (k) => inside(all.map((v, i) => [EX(i + 1), EY(v[k])]), EY(1), 408);
+    const tr = two('tr'), te = two('te'), on = (i) => i + 1 === s.deg;
+    g += sheet(18, 262, 424, 176, 10) + txt(32, 286, 'typical error', 'tk-m', 'start') + [0, 0.5, 1].map((v) => line(64, EY(v), 428, EY(v), v ? 'tk-grid' : 'tk-axis') + txt(55, EY(v) + 4, v || '0', 'tk-s', 'end')).join('');
+    g += line(EX(s.deg), EY(0) + 9, EX(s.deg), EY(1), 'tk-now') + rect(EX(s.deg) - 13, 393, 26, 20, 'tk-held', 10);
+    g += (s.show ? te.segs.map((q) => path(q, 'tk-trend neg')).join('') + te.trips.map(([x, up]) => offMark(x, EY(1), up)).join('') : '') + tr.segs.map((q) => path(q, 'tk-trend pos')).join('');
+    g += all.map((v, i) => (s.show && v.te <= 1 ? square(EX(i + 1), EY(v.te), on(i) ? 5 : 3.5, on(i) ? 'tk-test' : 'tk-prac') : '') + disc(EX(i + 1), EY(v.tr), on(i) ? 5.5 : 3.5, 'tk-train') + txt(EX(i + 1), 407.500, i + 1, on(i) ? 'tk-s inv' : 'tk-s')).join('');
+    g += names(428, 286, [[f(m.tr), green, 'tk-m'], ...(s.show ? [[f(m.te), pink, 'tk-m']] : [])]);
+    g += (s.show && te.trips.length ? offMark(68, 429, true) + txt(80, 429, 'practice error over 1', 'tk-s', 'start') : '') + txt(428, 429, 'flexibility', 'tk-s', 'end');
     return {
-      stage: svg(372, `Curve with flexibility ${s.deg} and smoothing ${s.lam} fitted to ${s.n} training examples. Training error ${f(m.tr)}${s.show ? `, practice-test error ${f(m.te)}` : ''}.`, g) + `<p class="tk-key"><span><i class="k1"></i>training</span><span><i class="k0"></i>practice test${s.show ? '' : ' (hidden)'}</span></p>`,
+      stage: svg(448, `Curve with flexibility ${s.deg} and smoothing ${s.lam} fitted to ${s.n} training examples. Training error ${f(m.tr)}${s.show ? `, practice-test error ${f(m.te)}` : ''}.`, g),
       read: `Flexibility ${s.deg}, smoothing ${s.lam}, ${s.n} examples: training error ${f(m.tr)}, practice-test error ${s.show ? f(m.te) : 'hidden'}. The final test stays secret until you run the tests.`,
     };
   },
@@ -564,6 +719,12 @@ const CASES = [
 ];
 const ASK = Object.fromEntries(CASES.flatMap((c) => c.asks.map((a) => [a[0], a])));
 const backing = (s, who) => s.asked.filter((id) => ASK[id][4] === who).length;
+// A share or a range as [from, to] on a 0 to 100 scale. Answers in words have no scale and stay words.
+const share = (t) => {
+  const p = /^([\d.]+)(?:–([\d.]+))?%$/.exec(t), q = /^([\d,]+) (?:of|in) ([\d,]+)$/.exec(t), num = (v) => Number(v.replace(',', ''));
+  return t === '50 / 50' ? [0, 50] : p ? (p[2] ? [Number(p[1]), Number(p[2])] : [0, Number(p[1])]) : q ? [0, (100 * num(q[1])) / num(q[2])] : null;
+};
+const gauge = (t) => { const v = share(t); return v ? `<i class="tk-rule">${v[1] ? `<i style="left:${n1(v[0])}%;width:${n1(v[1] - v[0])}%"></i>` : ''}</i>` : ''; };
 const askBench = {
   init: { asked: [], ta: 50, tb: 50 },
   controls: [
@@ -575,10 +736,15 @@ const askBench = {
   act: (s, id, c) => (askBench.disabled(s, id, c) ? s : { ...s, asked: [...s.asked, id.slice(4)] }),
   draw(s, { L }) {
     const c = CASES[L];
-    const card = (n, col, t) => `<div class="tk-report ${n}"><p class="tk-report-h">Report ${n}</p><div class="tk-claim"><strong>${c.heads ? c.heads[col - 2] : c.head}</strong></div><p class="tk-claim-s">${c.note}</p><dl>${Array.from({ length: c.max }, (_, i) => { const a = ASK[s.asked[i]]; return a ? `<div class="in"><dt>${a[1]}</dt><dd>${a[col]}</dd></div>` : `<div><dt>Question ${i + 1}</dt><dd>?</dd></div>`; }).join('')}</dl><div class="tk-trust"><i style="width:${t}%"></i></div><p class="tk-claim-s">your trust ${t}%</p></div>`;
+    // One sheet, two columns: each answer of A stands beside the same answer of B.
+    const heads = c.heads ?? [c.head, c.head], answer = (t) => `<span>${t}</span>${gauge(t)}`;
+    const rows = Array.from({ length: c.max }, (_, i) => { const q = ASK[s.asked[i]]; return q ? `<div class="tk-pair in" role="group" aria-label="${q[1]} A: ${q[2]}. B: ${q[3]}."><p>${q[1]}</p><div>${answer(q[2])}</div><div>${answer(q[3])}</div></div>` : `<div class="tk-pair"><p>Question ${i + 1}, not asked yet</p><div><span class="nil">?</span></div><div><span class="nil">?</span></div></div>`; }).join('');
+    // Both trust settings stand on one scale: A above the line, B below it, so the gap between them is the picture.
+    const flag = (v, n) => `<b class="${n} ${v > 80 ? 'end' : ''}" style="left:${v}%"><i>${n}</i><span>${v}%</span></b>`;
+    const trust = `<div class="tk-scale" role="img" aria-label="Your trust on a scale from 0 to 100%: A ${s.ta}%, B ${s.tb}%."><p>your trust, from 0 to 100%</p><div><u style="left:${Math.min(s.ta, s.tb)}%;width:${Math.abs(s.ta - s.tb)}%"></u>${flag(s.ta, 'A')}${flag(s.tb, 'B')}</div></div>`;
     const a = ASK[s.asked.at(-1)], left = c.max - s.asked.length;
     return {
-      stage: `<div class="tk-reports">${card('A', 2, s.ta)}${card('B', 3, s.tb)}</div>`,
+      stage: `<div class="tk-dossier"><div class="tk-pair head">${heads.map((h, i) => `<div><p>Report ${'AB'[i]}</p>${answer(h)}</div>`).join('')}<p>${c.note}. Bars run from 0 to 100%.</p></div>${rows}${trust}</div>`,
       read: a ? `“${a[1]}”: A says ${a[2]}, B says ${a[3]}. ${left} question${left === 1 ? '' : 's'} left.` : ['Two classmates make exactly the same claim. Which questions would separate them?', 'A looks better, and the test was on unseen data this time. Is that enough?', 'Both teams are careful, and neither is perfect. A hospital needs your advice.'][L],
     };
   },
@@ -601,6 +767,13 @@ const spread13 = (n) => SD13 * Math.sqrt(2 / n);
 const rule13 = (s) => { const k = spread13(s.rn), hit = (d) => SIM.filter((g) => d + g * k >= s.gap - 1e-9).length / 4; return { wolf: hit(0), catches: hit(3) }; };
 const spent13 = (s) => s.n0 + s.n1 + s.n2;
 const call13 = (s, k) => { const e = draws(SEED13[k], s['n' + k], MYST[k]); return s['c' + k] === (MYST[k] ? 1 : 2) && (!MYST[k] || e.b.lo > e.a.hi); };
+// Dots in neat columns: each moves at most half a dot along the scale. The dots shrink only when the tallest column would not fit.
+const stacks = (at, room, most = 4.5) => {
+  for (let r = most; ; r -= 0.25) {
+    const step = 2 * r + 0.8, n = {}, put = at.map((x) => { const c = Math.round(x / step); n[c] = (n[c] ?? 0) + 1; return [c * step, (n[c] - 1) * step]; });
+    if (Math.max(...Object.values(n)) * step <= room || r <= 1.5) return { r, put };
+  }
+};
 const luckBench = {
   init: { n: 5, diff: 3, run: 1, m: 0, n0: 0, n1: 0, n2: 0, c0: 0, c1: 0, c2: 0, rn: 5, gap: 0 },
   controls: [
@@ -617,25 +790,26 @@ const luckBench = {
   act: (s, id) => (id === 'run' ? { ...s, run: s.run + 1 } : luckBench.disabled(s, id) ? s : { ...s, ['n' + s.m]: s['n' + s.m] + Number(id.slice(4)) }),
   draw(s, { L }) {
     if (L === 2) {
-      const r = rule13(s), k = spread13(s.rn), X = (v) => 40 + ((clamp(v, -8, 11) + 8) / 19) * 384;
-      const lane = (oy, d, name, c) => { const bins = Array(76).fill(0), q = rng(7); let dots = ''; SIM.forEach((g) => { const v = d + g * k, b = clamp(Math.floor((v + 8) * 4), 0, 75), h = bins[b]++; if (h < 30) dots += disc(X(-8 + b / 4 + 0.125), oy + 104 - h * 2.9, 2.2, v >= s.gap - 1e-9 ? `tk-run ${c}` : 'tk-blk'); }); return sheet(18, oy, 424, 124, 10) + txt(32, oy + 24, name, 'tk-m halo', 'start') + dots + line(32, oy + 107, 430, oy + 107, 'tk-axis'); };
-      const g = lane(10, 0, 'A and B are equal', 'neg') + lane(146, 3, 'B is truly 3 points better', 'pos') + line(X(s.gap), 40, X(s.gap), 264, 'tk-goal under') + line(X(s.gap), 40, X(s.gap), 264, 'tk-goal dash') + [-6, -3, 0, 3, 6, 9].map((v) => txt(X(v), 290, signed(v, 0).replace('+0', '0'), 'tk-s')).join('') + txt(428, 308, 'B’s lead in one experiment (points)', 'tk-ax', 'end');
-      return { stage: svg(316, `Four hundred imagined experiments in each of two worlds. Your rule claims B is better in ${f(r.wolf, 1)}% of experiments with no difference and ${f(r.catches, 1)}% of experiments with a real 3 point difference.`, g) + chips([['false claims', pct(r.wolf, 1)], ['real gains caught', pct(r.catches, 1)], ['cost per use', `${s.rn} trials`]]), read: `Your rule speaks up when B leads by ${f(s.gap)} or more over ${s.rn} trials. It is fooled in ${pct(r.wolf, 1)} of cases with no difference, and catches a real 3 point gain ${pct(r.catches, 1)} of the time.` };
+      // Two worlds on one scale. Everything right of the rule is a claim: pink where it is false, green where it is true.
+      const r = rule13(s), k = spread13(s.rn), lo = -13, hi = 16, X = (v) => 32 + ((v - lo) / (hi - lo)) * 396, gx = X(s.gap);
+      const bins = (d) => { const b = Array((hi - lo) * 2).fill(0); SIM.forEach((g) => b[clamp(Math.floor((d + g * k - lo) * 2 + 1e-6), 0, b.length - 1)]++); return b; };
+      const A = bins(0), B = bins(3), tall = Math.min(2.5, 84 / Math.max(...A, ...B));
+      const lane = (y, b, name, c, v, what) => b.map((h, i) => { const a = X(lo + i / 2) + 0.4, e = X(lo + (i + 1) / 2) - 0.4, m = clamp(gx, a, e); return h ? rect(a, y - h * tall, m - a, h * tall, 'tk-col') + rect(m, y - h * tall, e - m, h * tall, `tk-col ${c}`) : ''; }).join('') + line(32, y, 428, y, 'tk-axis') + txt(32, y - 82, name, 'tk-m', 'start') + txt(428, y - 86, pct(v, 1), 'tk-v', 'end') + txt(428, y - 68, what, 'tk-s', 'end');
+      const g = sheet(18, 10, 424, 302, 10) + lane(150, A, 'A and B are equal', 'neg', r.wolf, 'false claims') + lane(266, B, 'B is 3 points better', 'pos', r.catches, 'gains caught') +
+        line(gx, 40, gx, 266, 'tk-claimline') + txt(gx - 9, 33, 'no claim', 'tk-s', 'end') + txt(gx + 9, 33, 'claim', 'tk-s inv', 'start') + [-12, -6, 0, 6, 12].map((v) => txt(X(v), 284, v ? signed(v, 0) : '0', 'tk-s')).join('') + txt(428, 302, 'B’s lead in one experiment (points)', 'tk-s', 'end');
+      return { stage: svg(322, `Four hundred imagined experiments in each of two worlds. Your rule claims B is better in ${f(r.wolf, 1)}% of experiments with no difference and ${f(r.catches, 1)}% of experiments with a real 3 point difference.`, g), read: `Your rule speaks up when B leads by ${f(s.gap)} or more over ${s.rn} trials. It is fooled in ${pct(r.wolf, 1)} of cases with no difference, and catches a real 3 point gain ${pct(r.catches, 1)} of the time.` };
     }
-    const n = L ? s['n' + s.m] : s.n, X = (v) => 72 + ((v - 60) / 40) * 356, t = n ? exp13(s, L) : null;
-    const lane = (oy, nm, d, iv, c) => {
-      const r = rng(5);
-      let g = sheet(18, oy, 424, 112, 10) + tab(18, oy, 40, 112, 10, c) + txt(38, oy + 64, nm, 'tk-big inv') + [60, 70, 80, 90, 100].map((v) => line(X(v), oy + 8, X(v), oy + 104, 'tk-grid')).join('');
-      if (!d) return g + txt(250, oy + 60, 'no trials yet', 'tk-s');
-      const top = d.indexOf(iv.top);
-      g += d.map((v, i) => { const x = X(v), y = oy + 18 + r() * 38; return c === 'pos' ? disc(x, y, 5, `tk-run ${c} ${i === top ? 'top' : ''}`) : rect(x - 4.5, y - 4.5, 9, 9, `tk-run ${c} ${i === top ? 'top' : ''}`, 2); }).join('');
-      const m = X(iv.m);
-      return g + rect(X(iv.lo), oy + 82, X(iv.hi) - X(iv.lo), 16, `tk-blk ${c}`, 3) + `<path class="tk-pole" d="M${n1(m)} ${oy + 81}V${oy + 62}"/><path class="tk-flag" d="M${n1(m + 1)} ${oy + 62}l17 6-17 6z"/>`;
-    };
-    const g = lane(10, 'A', t?.A, t?.a, 'pos') + lane(134, 'B', t?.B, t?.b, 'neg') + [60, 70, 80, 90, 100].map((v) => txt(X(v), 268, v, 'tk-s')).join('') + txt(428, 286, 'test accuracy (%)', 'tk-ax', 'end');
+    // A rises, B hangs, and their two likely ranges meet in the middle, where overlap or a gap is easy to see.
+    const n = L ? s['n' + s.m] : s.n, X = (v) => 108 + ((clamp(v, 60, 100) - 60) / 40) * 308, t = n ? exp13(s, L) : null;
+    const size = t && Math.min(...[t.A, t.B].map((d) => stacks(d.map(X), 72).r));
+    const runs = (d, y, dir, c) => stacks(d.map(X), 72, size).put.map(([x, h]) => (c === 'pos' ? disc(x, y + dir * h, size, 'tk-run pos') : square(x, y + dir * h, size * 0.92, 'tk-run neg'))).join('');
+    const range = (iv, y, c) => rect(X(iv.lo), y, X(iv.hi) - X(iv.lo), 14, `tk-span ${c}`, 3) + line(X(iv.m), y, X(iv.m), y + 14, 'tk-mean');
+    const name = (y, nm, iv) => txt(32, y, nm, 'tk-v', 'start') + (iv ? txt(32, y + 20, 'average', 'tk-s', 'start') + txt(32, y + 37, f(iv.m, 1), 'tk-m', 'start') : '');
+    let g = sheet(18, 10, 424, 278, 10) + [60, 70, 80, 90, 100].map((v) => line(X(v), 24, X(v), 242, 'tk-grid') + txt(X(v), 260, v, 'tk-s')).join('') + txt(428, 278, 'test accuracy (%)', 'tk-s', 'end') + name(42, 'A', t?.a) + name(188, 'B', t?.b);
+    g += t ? txt(32, 130, 'likely', 'tk-s', 'start') + txt(32, 146, 'ranges', 'tk-s', 'start') + runs(t.A, 100, -1, 'pos') + runs(t.B, 166, 1, 'neg') + range(t.a, 115, 'pos') + range(t.b, 135, 'neg') : txt(X(80), 137, 'no trials yet', 'tk-s halo');
     const apart = t && (t.a.hi < t.b.lo || t.b.hi < t.a.lo), lead = t ? t.b.m - t.a.m : 0;
     return {
-      stage: svg(294, t ? `Accuracy of ${n} trials each. A averages ${f(t.a.m, 1)}, B averages ${f(t.b.m, 1)}.` : 'No trials yet.', g) +
+      stage: svg(298, t ? `Accuracy of ${n} trials each. A averages ${f(t.a.m, 1)}, B averages ${f(t.b.m, 1)}. Their likely ranges ${apart ? 'do not overlap' : 'overlap'}.` : 'No trials yet.', g) +
         chips([['B leads by', t ? signed(lead, 1) : '?'], ['likely ranges', t ? (apart ? 'apart' : 'overlap') : '?', apart ? 'ok' : ''], L ? ['trials left', String(180 - spent13(s))] : ['best single run', t.b.top > t.a.top ? 'B' : 'A']]),
       read: t ? `${L ? `Case ${s.m + 1}, ${n} trials` : `Experiment ${s.run}`}: A averages ${f(t.a.m, 1)}%, B averages ${f(t.b.m, 1)}%. The solid bars, each mean’s likely range, ${apart ? 'do not overlap.' : 'still overlap.'}` : `Case ${s.m + 1}: nothing measured yet. You have ${180 - spent13(s)} trials left for all three cases.`,
     };
@@ -664,16 +838,18 @@ const crowdBench = {
     { type: 'range', id: 'nb', label: 'Examples collected from group B', help: '3 credits each, because reaching this group means travel and translation.', min: 0, max: 600, step: 10, d: 0 },
   ],
   draw(s) {
-    const c = crowd(s), d = { A: '', B: '', x: '' };
-    for (let i = 0; i < 1000; i++) {
-      const x = 22.3 + Math.floor(i / 20) * 8.3, y = 24 + (i % 20) * 12.2, inA = i < 900, ok = inA ? i < c.okA : i - 900 < c.okB;
-      d[ok ? (inA ? 'A' : 'B') : 'x'] += !ok ? `M${n1(x + 1)} ${n1(y + 0.6)}l5 5m0-5l-5 5` : `M${n1(x + 1.4)} ${n1(y)}a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM${n1(x + 0.4)} ${n1(y + 8)}v-2.400a3 3 0 0 1 6 0v2.400z`;
-    }
+    // One dot per person. Both groups stand 25 rows tall, so height is accuracy and width is how many people the group has.
+    const k1 = (v) => v.toLocaleString('en-US'), c = crowd(s), q = 7.6, x0 = 32, y0 = 62, up = 8, bot = y0 + 25 * up, gB = x0 + 36 * q + 18;
+    const block = (x, cols, ok, c) => Array.from({ length: cols * 25 }, (_, i) => { const px = x + ((i % cols) + 0.5) * q, py = bot - (Math.floor(i / cols) + 0.5) * up, k = i < ok ? c : 'miss'; return c === 'pos' ? disc(px, py, 3, `tk-who ${k}`) : rect(px - 2.8, py - 2.8, 5.6, 5.6, `tk-who ${k}`, 1); }).join('');
+    const names = (x, nm, size, v, bad) => txt(x, 34, pct(v), 'tk-v') + txt(x, 52, `${bad} wrong`, 'tk-s') + txt(x, bot + 20, nm, 'tk-m') + txt(x, bot + 37, `${size} people`, 'tk-s');
+    const ya = bot - (c.all / 100) * 25 * up, right = gB + 4 * q, full = Math.max(1000, c.cost), W = (v) => (v / full) * 396, lim = 32 + W(1000);
+    let g = sheet(18, 10, 424, 306, 10) + block(x0, 36, c.okA, 'pos') + block(gB, 4, c.okB, 'neg') + names(x0 + 18 * q, 'group A', 900, c.a, 900 - c.okA) + names(gB + 2 * q, 'group B', 100, c.b, 100 - c.okB);
+    g += [[gB - 16, gB - 2], [right + 2, right + 12]].map(([a, b]) => line(a, ya, b, ya, 'tk-avg')).join('') + txt(right + 16, ya + 4, 'average', 'tk-s', 'start');
+    g += sheet(18, 332, 424, 80, 10) + txt(32, 356, 'credits spent', 'tk-m', 'start') + txt(428, 356, `${k1(c.cost)}${c.cost > 1000 ? ', overspent' : ''}`, 'tk-m', 'end') + rect(32, 367, 396, 10, 'tk-trough', 2) + rect(32, 367, W(s.na), 10, 'tk-span pos', 2) + rect(32 + W(s.na) + (s.nb && s.na ? 1 : 0), 367, W(3 * s.nb) - (s.nb && s.na ? 1 : 0), 10, 'tk-span neg', 2) + line(lim, 364, lim, 380, 'tk-mean');
+    g += txt(32, 399, `A ${k1(s.na)}`, 'tk-s', 'start') + txt(104, 399, `B ${k1(3 * s.nb)}`, 'tk-s', 'start') + txt(lim, 399, 'limit 1,000', 'tk-s', lim < 340 ? 'start' : 'end');
     return {
       stage: `<p class="tk-headline"><strong>${f(c.all, 1)}%</strong><span>overall accuracy<br>the number on the poster</span></p>` +
-        svg(288, `One figure per person, 1000 in total. Group A ${c.okA} of 900 correct. Group B ${c.okB} of 100 correct.`, sheet(14, 11, 430, 264, 10) + `<path class="tk-pa" d="${d.A}"/><path class="tk-pb" d="${d.B}"/><path class="tk-px" d="${d.x}"/>`) +
-        `<p class="tk-key"><span><i class="k1"></i>group A, correct</span><span><i class="k0"></i>group B, correct</span><span><i class="kx">×</i>misclassified</span></p>` +
-        `<div class="tk-bars">${bar('group A', pct(c.a), c.a, 'g', `${900 - c.okA} of 900 people wrong`)}${bar('group B', pct(c.b), c.b, 'v', `${100 - c.okB} of 100 people wrong`)}${bar('budget', String(c.cost), c.cost / 10, 'y', `${Math.max(0, 1000 - c.cost)} of 1,000 credits left${c.cost > 1000 ? ', overspent' : ''}`)}</div>`,
+        svg(422, `One dot per person, 1000 in total. Group A ${c.okA} of 900 correct. Group B ${c.okB} of 100 correct. ${c.cost} of 1,000 credits spent.`, g),
       read: `The poster says ${f(c.all, 1)}%. Group A gets ${pct(c.a)}, group B gets ${pct(c.b)}. The bill is ${c.cost} of 1,000 credits.`,
     };
   },
@@ -711,35 +887,43 @@ const objections = (s) => [
 const rivals = (s) => objections(s).filter(([on]) => on);
 const means15 = (s) => (s.done ? runLab(s, s.done).map(mean) : null);
 const clean = (s) => T('The sceptic has no objections left', !!s.done && !rivals(s).length, s.done ? `${rivals(s).length} left` : 'not run');
+// Spread dots sideways from a centre line without overlap: each keeps its exact height.
+const swarm = (at, r) => {
+  const put = [];
+  return at.map((y) => {
+    const near = put.filter(([q]) => Math.abs(q - y) < 2 * r), tries = [0, ...near.flatMap(([q, h]) => { const e = Math.sqrt(4 * r * r - (q - y) ** 2) + 0.01; return [h + e, h - e]; })];
+    const h = tries.filter((t) => near.every(([q, k]) => Math.hypot(q - y, k - t) >= 2 * r - 1e-6)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    put.push([y, h]); return h;
+  });
+};
 const labBench = {
   init: { epochs: 0, lr: 0, data: 0, seeds: 1, metric: 1, n: 1, run: 0, done: 0, wins: [0, 0, 0], claim: 0, ship: 0 },
   controls: [
     ...Object.entries(FACT).map(([id, label], i) => ({ type: 'pick', id, legend: label, name: 'Training time, learning rate, data, starting weights', help: i ? '' : 'For each of these four, decide whether all three networks get the same treatment.', options: [[1, 'Same for all'], [0, 'Let it vary']], row: true })),
     { type: 'pick', id: 'metric', legend: 'Measure accuracy on', help: 'Examples the network has learned from, or examples it has never seen.', options: [[0, 'New data'], [1, 'Training data']], row: true },
     { type: 'range', id: 'n', label: 'Runs for each size', help: 'Each run costs computer time, and there are three sizes.', min: 1, max: 20, step: 1, d: 0 },
-    { type: 'buttons', legend: 'When the design is ready', help: 'Trains every network and fills the three glasses. Changing the design empties them.', items: [['run', 'Run the experiment']] },
+    { type: 'buttons', legend: 'When the design is ready', help: 'Trains every network and plots one dot for each run. Changing the design clears the plot.', items: [['run', 'Run the experiment']] },
     { type: 'pick', id: 'claim', on: (L) => L === 1, legend: 'What you will claim', help: 'The sentence you are willing to sign after seeing the result.', options: [[1, 'Bigger is clearly better'], [2, 'Size hardly matters here'], [3, 'I cannot tell yet']] },
     { type: 'pick', id: 'ship', on: (L) => L === 2, legend: 'The size you recommend', help: 'The network you would put in the product.', options: [[2, '2 nodes'], [4, '4 nodes'], [8, '8 nodes']] },
   ],
   after: (s, id) => (['run', 'claim', 'ship'].includes(id) ? s : { ...s, done: 0, wins: [0, 0, 0] }),
   act(s) { const run = s.run + 1, m = runLab(s, run).map(mean), w = [...s.wins]; w[m.indexOf(Math.max(...m))]++; return { ...s, run, done: run, wins: w }; },
   draw(s) {
-    const Y = (v) => 236 - ((clamp(v, 70, 100) - 70) / 30) * 190, res = s.done ? runLab(s, s.done) : null, m = res?.map(mean), win = m ? m.indexOf(Math.max(...m)) : -1, rv = rivals(s);
-    let g = '';
+    // One dot per run on a shared scale; the dark bar is the average. Green marks the highest average.
+    const Y = (v) => 262 - ((clamp(v, 65, 100) - 65) / 35) * 178, res = s.done ? runLab(s, s.done) : null, m = res?.map(mean), win = m ? m.indexOf(Math.max(...m)) : -1, rv = rivals(s);
+    let r15 = 4.5, side = res?.map((a) => swarm(a.map(Y), r15 + 0.4));
+    while (res && r15 > 2 && Math.max(...side.flat().map(Math.abs)) + r15 > 48) { r15 -= 0.25; side = res.map((a) => swarm(a.map(Y), r15 + 0.4)); }
+    let g = sheet(18, 10, 424, 314, 10) + txt(32, 34, `accuracy on ${s.metric ? 'seen' : 'new'} data (%)`, 'tk-s', 'start') + txt(32, 64, 'average', 'tk-s', 'start') + [70, 80, 90, 100].map((v) => line(64, Y(v), 428, Y(v), 'tk-grid') + txt(55, Y(v) + 4, v, 'tk-s', 'end')).join('') + line(64, 262, 428, 262, 'tk-axis');
     SIZES.forEach((n, i) => {
-      const x = 62 + i * 136, c = ['pos', 'neg', 'win'][i];
-      g += rect(x - 6, 242, 88, 11, 'tk-cap', 5) + `<path class="tk-glass" d="M${x} 34H${x + 76}V230A12 12 0 0 1 ${x + 64} 242H${x + 12}A12 12 0 0 1 ${x} 230Z"/>`;
-      if (res) {
-        const r = rng(3 + i);
-        g += `<path class="tk-liquid ${c}" d="M${x + 5} ${n1(Y(m[i]))}H${x + 71}V227A10 10 0 0 1 ${x + 61} 237H${x + 15}A10 10 0 0 1 ${x + 5} 227Z"/><ellipse class="tk-liquid top ${c}" cx="${x + 38}" cy="${n1(Y(m[i]))}" rx="33" ry="5"/>` + res[i].map((v) => disc(x + 27 + r() * 36, Y(v), 4.6, `tk-run ${c}`)).join('');
-      }
-      g += [75, 80, 85, 90, 95, 100].map((v) => line(x + 5, Y(v), x + (v % 10 ? 13 : 19), Y(v), 'tk-tick')).join('') + rect(x - 4, 28, 84, 9, 'tk-lip', 4);
-      if (i === win) g += pill(x + 38, 15, `${f(m[i], 1)}%`, 'good'); else g += txt(x + 38, 20, res ? `${f(m[i], 1)}%` : '?', 'tk-m');
-      g += Array.from({ length: n }, (_, k) => disc(x + 38 + (k - (n - 1) / 2) * 10.5, 268, 3.9, `tk-run ${c}`)).join('') + txt(x + 38, 290, `${n} nodes`, 'tk-m');
+      const x = 126 + i * 122;
+      g += txt(x, 64, res ? `${f(m[i], 1)}%` : '?', 'tk-v');
+      if (res) g += line(x - 56, Y(m[i]), x + 56, Y(m[i]), 'tk-avg15') + res[i].map((v, k) => disc(x + side[i][k], Y(v), r15, `tk-trial ${i === win ? 'top' : ''}`)).join('');
+      g += Array.from({ length: n }, (_, k) => disc(x + (k - (n - 1) / 2) * 13, 282, 4.5, 'tk-node')).join('') + txt(x, 309, `${n} nodes`, 'tk-m');
     });
-    g += [70, 80, 90, 100].map((v) => txt(50, Y(v) + 5, v, 'tk-s', 'end')).join('');
+    if (!res) g += txt(248, Y(85) + 4, 'not run yet', 'tk-s');
+    else g += names(428, 34, [['top average', (x, y) => disc(x, y, 4.5, 'tk-trial top')]]);
     return {
-      stage: svg(304, res ? `Results: mean accuracy ${m.map((v) => f(v, 1)).join(', ')} for 2, 4 and 8 hidden nodes.` : 'Three empty measuring cylinders for 2, 4 and 8 hidden nodes.', g) +
+      stage: svg(334, res ? `Results: mean accuracy ${m.map((v) => f(v, 1)).join(', ')} for 2, 4 and 8 hidden nodes.` : 'An empty chart with a column each for 2, 4 and 8 hidden nodes.', g) +
         `<div class="tk-critic ${rv.length ? '' : 'ok'}"><p>${rv.length ? 'A sceptic could say' : 'The sceptic has run out of objections'}</p><ul>${objections(s).map(([on, t]) => (on ? `<li>${t}</li>` : `<li class="off"><s>${t}</s><span class="tk-sr"> Answered.</span></li>`)).join('')}</ul></div>`,
       read: res ? `${s.metric ? 'Training' : 'New-data'} accuracy: ${m.map((v, i) => `${SIZES[i]} nodes ${f(v, 1)}%`).join(', ')}. This design has now been run ${add5(s.wins)} time${add5(s.wins) === 1 ? '' : 's'}, and 2, 4, 8 nodes came top ${s.wins.join(', ')} times.` : `Design not run yet. ${rv.length || 'No'} objection${rv.length === 1 ? '' : 's'} could be raised against it.`,
     };

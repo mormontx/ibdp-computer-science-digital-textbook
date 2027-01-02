@@ -92,7 +92,7 @@ export function point(x, y, want, ok = true, r = 14, attrs = '') {
   const q = r * 0.92, body = want
     ? disc(x, y, r, 'tk-one')
     : rect(x - q, y - q, q * 2, q * 2, 'tk-zero', 5);
-  const tag = ok ? '' : disc(x + r * 0.85, y - r * 0.85, 8.5, 'tk-tag') + `<path class="tk-tag-x" d="M${n1(x + r * 0.85 - 3)} ${n1(y - r * 0.85 - 3)}l6 6m0-6l-6 6"/>`;
+  const tag = ok ? '' : disc(x + r, y - r, 8, 'tk-tag') + `<path class="tk-tag-x" d="M${n1(x + r - 2.8)} ${n1(y - r - 2.8)}l5.6 5.6m0-5.6l-5.6 5.6"/>`;
   return `<g ${attrs}>${body}${txt(x, y + 5.5, want, want ? 'tk-pt on' : 'tk-pt')}${tag}</g>`;
 }
 export const PTS = [[0, 0], [0, 1], [1, 0], [1, 1]];
