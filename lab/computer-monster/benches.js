@@ -9,7 +9,7 @@
 //   sum       state -> short text for the table of attempts
 //   kind      state -> which family of solution this is, so that different solutions can be counted
 import {
-  W, clamp, snap, f, signed, sig, mean, sd, fires, rng, gauss, n1, svg, txt, line, rect, disc, sheet, tab, pill, path, handle, ball,
+  clamp, snap, f, signed, sig, mean, sd, fires, rng, gauss, n1, svg, txt, line, rect, disc, sheet, tab, pill, path, handle, ball,
   plane, half, toPx, cord, weave, planeBase, point, PTS, chips, key, bar, tiltShift, lineHandles, dragLine,
 } from './kit.js';
 
@@ -39,12 +39,12 @@ const weightedSum = {
     const mods = [['x₁', `${f(s.w1, 1)} × ${f(d[1], 1)}`], ['x₂', `${f(s.w2, 1)} × ${f(d[2], 1)}`], ['b', 'bias']];
     mods.forEach((m, i) => { const y = 46 + i * 76; g += sheet(18, y - 29, 112, 58) + tab(18, y - 29, 8, 58, 8, tone(c[i])) + txt(36, y + 16, m[0], 'tk-v', 'start') + txt(120, y - 4, m[1], 'tk-s', 'end') + txt(120, y + 16, signed(c[i]), 'tk-m', 'end'); });
     mods.forEach((m, i) => { const y = 46 + i * 76; g += `<path class="tk-wire ${tone(c[i])}" style="stroke-width:${n1(3 + Math.abs(c[i]) * 9)}" d="M130 ${y}C190 ${y} 190 142 ${cx - 50} 142"/>`; });
-    g += disc(cx + 4, cy + 6, 108, 'tk-shade') + disc(cx, cy, 108, 'tk-sheet') + arc(-3, 3, R, 'tk-dial') + arc(Math.min(0, z), Math.max(0, z), R, `tk-dial-v ${tone(z)}`);
+    g += disc(cx, cy, 108, 'tk-sheet') + arc(-3, 3, R, 'tk-dial') + arc(Math.min(0, z), Math.max(0, z), R, `tk-dial-v ${tone(z)}`);
     for (let v = -3; v <= 3; v++) { const p = at(v, 66), q = at(v, 60), t = at(v, 48); g += line(...p, ...q, 'tk-tick') + (Math.abs(v - z) > 0.35 ? txt(t[0], t[1] + 5, f(v, 0), 'tk-s') : ''); }
     const t0 = at(goal, 93), t1 = at(goal, 70);
     g += line(...t0, ...t1, 'tk-goal under') + line(...t0, ...t1, 'tk-goal') + line(cx, cy, ...at(z, 74), 'tk-needle') + disc(cx, cy, 9, 'tk-hub') + txt(cx, cy + 52, f(z), `tk-huge ${hit ? 'good' : ''}`) + txt(cx, cy + 78, L ? (fires(z) ? 'water on' : 'water off') : 'output z', 'tk-s');
     return {
-      stage: svg(258, `Node on a ${d[0]} day. Dryness adds ${signed(c[0])}, heat adds ${signed(c[1])}, bias adds ${signed(c[2])}. z is ${f(z)}.`, g, 1) +
+      stage: svg(258, `Node on a ${d[0]} day. Dryness adds ${signed(c[0])}, heat adds ${signed(c[1])}, bias adds ${signed(c[2])}. z is ${f(z)}.`, g) +
         table(['day', 'x₁ dry', 'x₂ hot', 'z', 'node', 'gardener'], DAYS.map((e, k) => { const v = zDay(s, k), ok = fires(v) === e[3]; return { cells: [e[0], f(e[1], 1), f(e[2], 1), f(v), fires(v) ? 'water' : 'off', `${e[3] ? 'water' : 'off'} ${ok ? '✓' : '✕'}`], cls: `${k === s.q ? 'now' : ''} ${ok ? '' : 'no'}`, act: `q-${k}` }; })),
       read: `On the ${d[0]} day, z = ${signed(c[0])} ${signed(c[1])} ${signed(c[2])} = ${f(z)}. The node agrees with the gardener on ${rightDays(s)} of 5 days.`,
     };
@@ -78,14 +78,14 @@ const sigmoidBench = {
     const X = (z) => 40 + ((z + 8) / 16) * 396, Y = (a) => 226 - a * 160, fn = (z) => bell(s, z);
     const a = fn(s.z), lo = s.z - 0.5, hi = s.z + 0.5, pts = curve(X, Y, -8, 8, fn);
     let g = sheet(18, 20, 424, 240, 10) + [0, 0.5, 1].map((v) => line(40, Y(v), 436, Y(v), 'tk-grid')).join('');
-    g += path([[40, 244], ...pts, [436, 244]], 'tk-hill') + path([[40, 244], ...pts.map(([x, y]) => [x, y + (244 - y) * 0.45]), [436, 244]], 'tk-hill deep') + path(pts, 'tk-curve');
+    g += path([[40, 244], ...pts, [436, 244]], 'tk-hill') + path(pts, 'tk-curve');
     const seg = pts.filter(([x]) => x >= X(lo) && x <= X(hi)), bandH = Math.max(3, Y(fn(lo)) - Y(fn(hi)));
     g += path([[X(lo), 244], [X(lo), Y(fn(lo))], ...seg, [X(hi), Y(fn(hi))], [X(hi), 244]], 'tk-slice') + line(40, Y(fn(hi)), X(hi), Y(fn(hi)), 'tk-lead') + line(40, Y(fn(lo)), X(lo), Y(fn(lo)), 'tk-lead') + rect(26, Y(fn(hi)), 14, bandH, 'tk-blk win', 2);
     g += line(X(s.c), Y(1) - 6, X(s.c), 244, 'tk-old') + txt(X(s.c), 42, 'centre', 'tk-s halo');
     g += SOUNDS.map(([n, z, want]) => (want ? disc(X(z), Y(fn(z)), 6.5, 'tk-run pos') : rect(X(z) - 6, Y(fn(z)) - 6, 12, 12, 'tk-run neg', 2))).join('');
     g += [-6, -3, 0, 3, 6].map((v) => txt(X(v), 256, f(v, 0), 'tk-s')).join('') + ball('z', X(s.z), Y(a) - 13);
     return {
-      stage: svg(276, `The bell’s curve, steepness ${f(s.g, 1)}, centre ${f(s.c, 1)}. At loudness ${f(s.z, 1)} the output is ${f(a, 3)}.`, g, 2) +
+      stage: svg(276, `The bell’s curve, steepness ${f(s.g)}, centre ${f(s.c, 1)}. At loudness ${f(s.z, 1)} the output is ${f(a, 3)}.`, g) +
         table(['sound', 'loudness z', 'output a', 'nudge moves a by', 'should'], SOUNDS.map(([n, z, want]) => ({ cells: [n, f(z, 1), f(fn(z), 3), f(nudge(s, z), 3), want ? 'ring' : 'stay quiet'] }))),
       read: `At loudness ${f(s.z, 1)}, a = ${f(a, 3)}. Half a unit louder or quieter moves a by ${f(nudge(s, s.z), 3)} in total.`,
     };
@@ -138,7 +138,7 @@ const stepBench = {
     const EX = (i) => 46 + (i / s.n) * 380, EY = (a) => 322 - a * 72;
     g += sheet(22, 234, 422, 102, 10) + rect(46, EY(AIM + 0.05), 380, EY(AIM - 0.05) - EY(AIM + 0.05), 'tk-nudge') + line(46, 322, 426, 322, 'tk-axis') + path(p.map((z, i) => [EX(i), EY(fn(z))]), 'tk-string') + txt(36, 251, 'output after each step', 'tk-s halo', 'start');
     return {
-      stage: svg(346, `${name} node. A learner starts at z = ${f(s.z, 1)} and ends at z = ${f(end, 1)} with output ${f(r.end, 2)} after ${s.n} steps.`, g, 3),
+      stage: svg(346, `${name} node. A learner starts at z = ${f(s.z, 1)} and ends at z = ${f(end, 1)} with output ${f(r.end, 2)} after ${s.n} steps.`, g),
       read: s.k === 0 || Math.abs(end - s.z) < 1e-9 ? `The ground is flat under z = ${f(s.z, 1)}, so the learner feels nothing and never moves. Output stays at ${f(r.end, 2)}.` : `From z = ${f(s.z, 1)} the learner ends at a = ${f(r.end, 2)} after ${s.n} steps${r.i >= 0 ? `, and has settled by step ${r.i}.` : ' and has not settled.'}`,
     };
   },
@@ -185,7 +185,7 @@ const andBench = {
     PTS.forEach(([x, y], k) => { g += point(P4.X(x), P4.Y(y), k === 3 ? 1 : 0, i.ok[k]); });
     g += lineHandles(P4, s.deg, s.c, ['shift', 'tilt']) + stat(346, 20, 102, i.right + '/4', 'perfect', 'inputs right') + stat(346, 126, 102, String(m.start), 'false', 'starts') + stat(346, 232, 102, String(m.refuse), 'wrong', 'refusals');
     return {
-      stage: svg(346, `Left and right hand sensors with your line. ${i.right} of 4 perfect inputs right. With ${ENV[s.e][0].toLowerCase()}: ${m.start} false starts of 72, ${m.refuse} refusals of 24.`, g, 4) + key() +
+      stage: svg(346, `Left and right hand sensors with your line. ${i.right} of 4 perfect inputs right. With ${ENV[s.e][0].toLowerCase()}: ${m.start} false starts of 72, ${m.refuse} refusals of 24.`, g) + key() +
         table(['sensors', 'false starts of 72', 'refusals of 24'], errAll(s).map((e, k) => ({ cells: [ENV[k][0].toLowerCase(), e.start, e.refuse], cls: k === s.e ? 'now' : '', act: `e-${k}` }))),
       read: `The machine starts when ${f(i.w[0])}x₁ ${signed(i.w[1])}x₂ ${signed(i.w[2])} ≥ 0. ${i.margin ? `The nearest perfect input is ${f(i.margin)} from your line.` : `${4 - i.right} perfect input${i.right === 3 ? ' is' : 's are'} on the wrong side.`}`,
     };
@@ -216,7 +216,7 @@ const copyBench = {
     const dots = (p, w, cmp) => G25.map((q) => { const v = fires(zOf(w, q)), x = p.X(q[0]), y = p.Y(q[1]), corner = q.every((t) => t === 0 || t === 1), r = corner ? 11 : 6; if (corner) return point(x, y, v, !cmp || v === fires(zOf(ORI, q)), r); return (v ? disc(x, y, 5, 'tk-run pos') : rect(x - 4.5, y - 4.5, 9, 9, 'tk-run neg', 1.5)) + (cmp && v !== fires(zOf(ORI, q)) ? disc(x, y, 7, 'tk-tag') + `<path class="tk-tag-x" d="M${n1(x - 3)} ${n1(y - 3)}l6 6m0-6l-6 6"/>` : ''); }).join('');
     const face = (p, w, cmp) => sheet(p.ox - 6, p.oy - 6, p.size + 12, p.size + 12, 10) + rect(p.ox, p.oy, p.size, p.size, 'tk-board', 4) + (half(p, w).out.length > 2 ? path([...toPx(p, half(p, w).out), toPx(p, half(p, w).out)[0]], 'tk-on') : '') + cord(p, half(p, w).cut) + dots(p, w, cmp);
     return {
-      stage: svg(276, `The original node and the chip. They agree on ${n} of 25 test points and ${k4} of 4 corners.`, pill(121, 22, '0.7, 1.1, −1.3') + pill(341, 22, c.map((v) => f(v, 0)).join(', '), 'on') + face(A, ORI) + face(B, c, 1) + path(toPx(B, half(B, ORI).cut), 'tk-old') + txt(121, 269, 'original', 'tk-m') + txt(341, 269, 'chip', 'tk-m'), 5) +
+      stage: svg(276, `The original node and the chip. They agree on ${n} of 25 test points and ${k4} of 4 corners.`, pill(121, 22, '0.7, 1.1, −1.3') + pill(341, 22, c.map((v) => f(v, 0)).join(', '), 'on') + face(A, ORI) + face(B, c, 1) + path(toPx(B, half(B, ORI).cut), 'tk-old') + txt(121, 269, 'original', 'tk-m') + txt(341, 269, 'chip', 'tk-m')) +
         chips([['corners that agree', `${k4} of 4`, k4 === 4 ? 'ok' : ''], ['test points that agree', `${n} of 25`, n === 25 ? 'ok' : ''], ['size |w₁|+|w₂|+|b|', String(c.reduce((t, v) => t + Math.abs(v), 0))]]),
       read: `The chip agrees with the original on ${n} of 25 test points. The dashed line on the right is the original boundary.`,
     };
@@ -264,7 +264,7 @@ const learnBench = {
       return txt(330, y + 1, c, 'tk-m', 'start') + txt(436, y + 1, f(s.w[i], 1), 'tk-m', 'end') + rect(330, y + 9, 106, 9, 'tk-trough', 4) + rect(v < 0 ? m + v * 26 : m, y + 9, Math.max(2, Math.abs(v * 26)), 9, `tk-blk ${v < 0 ? 'neg' : 'pos'}`, 3) + line(m, y + 6, m, y + 21, 'tk-axis');
     }).join('') + stat(318, 196, 130, `${n}/4`, 'points right', `${s.log.length} lesson${s.log.length === 1 ? '' : 's'}`);
     return {
-      stage: svg(316, `A node being taught. ${n} of 4 points right after ${s.log.length} lessons. w₁ ${f(s.w[0], 1)}, w₂ ${f(s.w[1], 1)}, b ${f(s.w[2], 1)}.`, g, 6) + key() +
+      stage: svg(316, `A node being taught. ${n} of 4 points right after ${s.log.length} lessons. w₁ ${f(s.w[0], 1)}, w₂ ${f(s.w[1], 1)}, b ${f(s.w[2], 1)}.`, g) + key() +
         `<p class="tk-log"><span>Lessons so far</span>${s.log.length ? s.log.slice(-14).map((k) => `<b>(${PTS[k]})</b>`).join('') : '<em>none yet</em>'}</p>`,
       read: s.last || `No lessons yet. ${4 - n} points start out wrong. Plan an order before you begin, because every lesson counts.`,
     };
@@ -307,13 +307,13 @@ const surgeryBench = {
     const c = 398, y = 124;
     let g = r.y ? disc(c, y, 56, 'tk-glow') : '';
     const sw = (y, v, nm) => sheet(20, y - 30, 68, 60) + rect(30, y - 4, 48, 24, `tk-switch ${v ? 'on' : ''}`, 12) + disc(v ? 66 : 42, y + 8, 9, 'tk-knob') + txt(30, y - 11, nm, 'tk-m', 'start') + txt(78, y - 11, v, 'tk-m', 'end');
-    const chip = (y, v, nm, b) => { let p = ''; for (let i = 0; i < 4; i++) p += `M${206 + i * 20} ${y - 40}v80`; return `<path class="tk-legs" d="${p}"/>` + rect(194, y - 27, 92, 64, 'tk-shade', 7) + rect(190, y - 32, 92, 64, `tk-chip ${v ? 'on' : ''}`, 7) + disc(268, y - 18, 5, `tk-led ${v ? 'on' : ''}`) + txt(202, y - 8, nm, `tk-chip-t ${v ? 'inv' : ''}`, 'start') + txt(236, y + 20, `b ${f(b)}`, `tk-chip-s ${v ? 'inv' : ''}`); };
+    const chip = (y, v, nm, b) => { let p = ''; for (let i = 0; i < 4; i++) p += `M${206 + i * 20} ${y - 40}v80`; return `<path class="tk-legs" d="${p}"/>` + rect(190, y - 32, 92, 64, `tk-chip ${v ? 'on' : ''}`, 7) + disc(268, y - 18, 5, `tk-led ${v ? 'on' : ''}`) + txt(202, y - 8, nm, `tk-chip-t ${v ? 'inv' : ''}`, 'start') + txt(236, y + 20, `b ${f(b)}`, `tk-chip-s ${v ? 'inv' : ''}`); };
     const sgn = (x, y, v) => pill(x, y, v > 0 ? '+1' : '−1', v > 0 ? '' : 'neg');
     g += sw(62, r.a, 'x₁') + sw(212, r.b, 'x₂') + wire(88, 56, 190, 52, r.a, s.s1 < 0) + wire(88, 206, 190, 78, r.b, s.s1 < 0) + wire(88, 68, 190, 196, r.a, s.s2 < 0) + wire(88, 218, 190, 222, r.b, s.s2 < 0) + sgn(146, 30, s.s1) + sgn(146, 244, s.s2) + chip(62, r.h1, 'h₁', s.b1) + chip(212, r.h2, 'h₂', s.b2) + wire(282, 62, 366, 128, r.h1, s.s3 < 0) + wire(282, 212, 378, 146, r.h2, s.s3 < 0) + sgn(326, 52, s.s3);
     if (r.y) g += `<path class="tk-rays" d="${Array.from({ length: 7 }, (_, i) => { const a = (-156 + i * 22) * Math.PI / 180; return `M${n1(c + Math.cos(a) * 46)} ${n1(y + Math.sin(a) * 46)}L${n1(c + Math.cos(a) * 58)} ${n1(y + Math.sin(a) * 58)}`; }).join('')}"/>`;
     g += `<path class="tk-bulb ${r.y ? 'on' : ''}" d="M${c - 17} ${y + 42}C${c - 17} ${y + 26} ${c - 35} ${y + 20} ${c - 35} ${y - 2}A35 35 0 0 1 ${c + 35} ${y - 2}C${c + 35} ${y + 20} ${c + 17} ${y + 26} ${c + 17} ${y + 42}Z"/>` + rect(c - 17, y + 42, 34, 9, 'tk-cap', 2) + rect(c - 14, y + 53, 28, 8, 'tk-cap', 2) + txt(c, y + 9, r.y, `tk-big ${r.y ? 'inv' : ''}`) + txt(c, y + 84, 'lamp', 'tk-m') + txt(c, y + 103, `b ${f(s.b3)}`, 'tk-s');
     return {
-      stage: svg(272, `Two switches at (${PTS[s.q]}). Hidden nodes say ${r.h1} and ${r.h2}. The lamp is ${r.y ? 'on' : 'off'}.`, g, 7) +
+      stage: svg(272, `Two switches at (${PTS[s.q]}). Hidden nodes say ${r.h1} and ${r.h2}. The lamp is ${r.y ? 'on' : 'off'}.`, g) +
         table(['switches', 'h₁', 'h₂', 'lamp', 'should be'], PTS.map((q, k) => { const v = wired(s, q), ok = String(v.y) === code[k]; return { cells: [q.join(' '), v.h1, v.h2, v.y, `${code[k]} ${ok ? '✓' : '✕'}`], cls: `${k === s.q ? 'now' : ''} ${ok ? '' : 'no'}`, act: `q-${k}` }; })),
       read: `Right now this wiring is ${GATES[lamp(s)]}. It survives ${sturdy(s, code)} of 6 small bias drifts.`,
     };
@@ -345,7 +345,7 @@ const gradBench = {
     const X = (i) => 262 + (i / s.n) * 164, Y = (a) => 330 - a * 84;
     g += sheet(238, 206, 204, 144, 10) + txt(250, 228, 'output a (wants 0)', 'tk-m', 'start') + line(262, 330, 428, 330, 'tk-axis') + path(r.as.map((a, i) => [X(i), Y(a)]), 'tk-string') + r.as.map((a, i) => disc(X(i), Y(a), 4.5, 'tk-run pos')).join('');
     return {
-      stage: svg(364, `Three hidden units share one mistake. The output falls from ${f(r.a0)} to ${f(r.a)}. Weights move by ${r.mv.map((v) => f(v)).join(', ')}.`, g, 8),
+      stage: svg(364, `Three hidden units share one mistake. The output falls from ${f(r.a0)} to ${f(r.a)}. Weights move by ${r.mv.map((v) => f(v)).join(', ')}.`, g),
       read: `The network said ${f(r.a0)} and should have said 0. After ${s.n} lesson${s.n > 1 ? 's' : ''} it says ${f(r.a)}. The weights moved by ${r.mv.map((v) => f(v)).join(', ')}.`,
     };
   },
@@ -428,7 +428,7 @@ const depthBench = {
     g += sheet(22, 258, 422, 112) + txt(34, 278, 'this design: points right', 'tk-m', 'start') + txt(432, 278, `${add5(t)} trained`, 'tk-s', 'end') + t.map((v, i) => { const x = 40 + i * 80, h = v ? Math.max(3, (v / top) * 50) : 0; return rect(x, 290, 64, 50, 'tk-trough', 3) + rect(x, 340 - h, 64, h, `tk-blk ${i === 4 ? 'win' : s.bend ? 'pos' : 'neg'}`, 3) + txt(x + 32, 358, `${i}/4: ${v}`, 'tk-s'); }).join('');
     const rows = Object.entries(s.seen).slice(-5).map(([key9, v]) => { const [a, b, c] = key9.split('-').map(Number), m = add5(v); return { cells: [`${a} × ${b}`, c ? 'tanh' : 'linear', parts({ depth: a, width: b }), m, v[4], pct((100 * v[4]) / m, 1)], cls: key9 === design(s) ? 'now' : '' }; });
     return {
-      stage: svg(384, `A network with ${s.depth} hidden layers of ${s.width}, ${s.bend ? 'tanh' : 'linear'}, ${parts(s)} numbers. ${n === null ? 'Not trained yet.' : `The best of the last batch gets ${n} of 4 right.`}`, g, 9) + (rows.length ? table(['layers × nodes', 'inside', 'numbers', 'trained', '4/4', 'success'], rows, 'data-plain') : key()),
+      stage: svg(384, `A network with ${s.depth} hidden layers of ${s.width}, ${s.bend ? 'tanh' : 'linear'}, ${parts(s)} numbers. ${n === null ? 'Not trained yet.' : `The best of the last batch gets ${n} of 4 right.`}`, g) + (rows.length ? table(['layers × nodes', 'inside', 'numbers', 'trained', '4/4', 'success'], rows, 'data-plain') : key()),
       read: n === null ? `This design has ${parts(s)} numbers to set. Train it to see what it can do.` : `Best of the last batch: ${n} of 4. This design has learned XOR in ${t[4]} of ${add5(t)} trainings. ${s.tries} trainings used in total.`,
     };
   },
@@ -478,7 +478,7 @@ const spaceBench = {
     if (i.sep) g += cord(H10, half(H10, i.sep).cut, 'win');
     g += txt(H10.X(0.5), 252, 'tray = lines 1 and 2', 'tk-s');
     return {
-      stage: svg(272, `Left: four XOR points and two movable hidden lines. Right: four trays showing where the hidden layer sends them. ${i.sep ? 'One line separates the classes there.' : 'No single line separates them there.'}`, g, 10) +
+      stage: svg(272, `Left: four XOR points and two movable hidden lines. Right: four trays showing where the hidden layer sends them. ${i.sep ? 'One line separates the classes there.' : 'No single line separates them there.'}`, g) +
         chips([['trays in use', String(i.trays.length)], ['nearest point to a line', f(i.room)], ['one straight cut', i.sep ? 'works' : 'fails', i.sep ? 'ok' : '']]),
       read: `The four points land on ${i.map.map((m) => `(${m})`).join(' ')}. ${i.sep ? 'One straight cut now separates the classes.' : i.clash ? 'A 1 and a 0 share a tray, so no later node can tell them apart.' : 'Every tray is pure, but no single straight cut separates them.'}`,
     };
@@ -533,12 +533,12 @@ const fitBench = {
     let g = sheet(18, 12, 424, 184, 10) + `<path class="tk-holes" d="${holes}"/>`;
     if (s.show) g += TEST.map(([x, y]) => rect(X(x) - 4, Y(y) - 4, 8, 8, 'tk-test', 2)).join('');
     const c = []; for (let x = 0; x <= 1.0001; x += 0.005) c.push([X(x), Y(m.fn(x))]);
-    g += `<svg x="18" y="12" width="424" height="184" viewBox="18 12 424 184">${path(c, 'tk-string sh') + path(c, 'tk-string')}</svg>` + TRAIN.slice(0, s.n).map(([x, y]) => disc(X(x) + 1.5, Y(y) + 2.5, 6.5, 'tk-shade') + disc(X(x), Y(y), 6.5, 'tk-train') + disc(X(x) - 2, Y(y) - 2, 1.8, 'tk-glint')).join('');
+    g += `<svg x="18" y="12" width="424" height="184" viewBox="18 12 424 184">${path(c, 'tk-string')}</svg>` + TRAIN.slice(0, s.n).map(([x, y]) => disc(X(x), Y(y), 6.5, 'tk-train')).join('');
     const EX = (d) => 52 + (d - 1) * 36, EH = (e) => clamp(e, 0, 1) * 84;
     g += sheet(18, 214, 424, 144, 10) + txt(32, 236, 'typical error, by flexibility', 'tk-m', 'start') + rect(EX(s.deg) - 17, 244, 34, 108, 'tk-pick-col', 6) + line(32, 334, 430, 334, 'tk-axis');
     g += all.map((v, i) => { const x = EX(i + 1), w = s.show ? 11 : 20; return rect(s.show ? x - 12 : x - 10, 334 - EH(v.tr), w, EH(v.tr), 'tk-blk pos', 2) + (s.show ? rect(x + 1, 334 - EH(v.te), 11, EH(v.te), 'tk-blk neg', 2) + (v.te > 1 ? txt(x + 6, 246, '↑', 'tk-s') : '') : '') + txt(x, 350, i + 1, 'tk-s'); }).join('');
     return {
-      stage: svg(372, `Curve with flexibility ${s.deg} and smoothing ${s.lam} fitted to ${s.n} training examples. Training error ${f(m.tr)}${s.show ? `, practice-test error ${f(m.te)}` : ''}.`, g, 11) + `<p class="tk-key"><span><i class="k1"></i>training</span><span><i class="k0"></i>practice test${s.show ? '' : ' (hidden)'}</span></p>`,
+      stage: svg(372, `Curve with flexibility ${s.deg} and smoothing ${s.lam} fitted to ${s.n} training examples. Training error ${f(m.tr)}${s.show ? `, practice-test error ${f(m.te)}` : ''}.`, g) + `<p class="tk-key"><span><i class="k1"></i>training</span><span><i class="k0"></i>practice test${s.show ? '' : ' (hidden)'}</span></p>`,
       read: `Flexibility ${s.deg}, smoothing ${s.lam}, ${s.n} examples: training error ${f(m.tr)}, practice-test error ${s.show ? f(m.te) : 'hidden'}. The final test stays secret until you run the tests.`,
     };
   },
@@ -574,8 +574,8 @@ const askBench = {
   disabled: (s, id, { L }) => s.asked.length >= CASES[L].max || s.asked.includes(id.slice(4)),
   act: (s, id, c) => (askBench.disabled(s, id, c) ? s : { ...s, asked: [...s.asked, id.slice(4)] }),
   draw(s, { L }) {
-    const c = CASES[L], seal = '<svg class="tk-seal" viewBox="0 0 60 74" aria-hidden="true"><path class="r" d="M18 40L12 72L30 62L48 72L42 40Z"/><circle class="o" cx="30" cy="28" r="26"/><circle class="i" cx="30" cy="28" r="19"/><path class="c" d="M21 28l6 7 12-13"/></svg>';
-    const card = (n, col, t) => `<div class="tk-report ${n}"><p class="tk-report-h">Report ${n}</p><div class="tk-claim"><strong>${c.heads ? c.heads[col - 2] : c.head}</strong>${seal}</div><p class="tk-claim-s">${c.note}</p><dl>${Array.from({ length: c.max }, (_, i) => { const a = ASK[s.asked[i]]; return a ? `<div class="in"><dt>${a[1]}</dt><dd>${a[col]}</dd></div>` : `<div><dt>Question ${i + 1}</dt><dd>?</dd></div>`; }).join('')}</dl><div class="tk-trust"><i style="width:${t}%"></i></div><p class="tk-claim-s">your trust ${t}%</p></div>`;
+    const c = CASES[L];
+    const card = (n, col, t) => `<div class="tk-report ${n}"><p class="tk-report-h">Report ${n}</p><div class="tk-claim"><strong>${c.heads ? c.heads[col - 2] : c.head}</strong></div><p class="tk-claim-s">${c.note}</p><dl>${Array.from({ length: c.max }, (_, i) => { const a = ASK[s.asked[i]]; return a ? `<div class="in"><dt>${a[1]}</dt><dd>${a[col]}</dd></div>` : `<div><dt>Question ${i + 1}</dt><dd>?</dd></div>`; }).join('')}</dl><div class="tk-trust"><i style="width:${t}%"></i></div><p class="tk-claim-s">your trust ${t}%</p></div>`;
     const a = ASK[s.asked.at(-1)], left = c.max - s.asked.length;
     return {
       stage: `<div class="tk-reports">${card('A', 2, s.ta)}${card('B', 3, s.tb)}</div>`,
@@ -620,7 +620,7 @@ const luckBench = {
       const r = rule13(s), k = spread13(s.rn), X = (v) => 40 + ((clamp(v, -8, 11) + 8) / 19) * 384;
       const lane = (oy, d, name, c) => { const bins = Array(76).fill(0), q = rng(7); let dots = ''; SIM.forEach((g) => { const v = d + g * k, b = clamp(Math.floor((v + 8) * 4), 0, 75), h = bins[b]++; if (h < 30) dots += disc(X(-8 + b / 4 + 0.125), oy + 104 - h * 2.9, 2.2, v >= s.gap - 1e-9 ? `tk-run ${c}` : 'tk-blk'); }); return sheet(18, oy, 424, 124, 10) + txt(32, oy + 24, name, 'tk-m halo', 'start') + dots + line(32, oy + 107, 430, oy + 107, 'tk-axis'); };
       const g = lane(10, 0, 'A and B are equal', 'neg') + lane(146, 3, 'B is truly 3 points better', 'pos') + line(X(s.gap), 40, X(s.gap), 264, 'tk-goal under') + line(X(s.gap), 40, X(s.gap), 264, 'tk-goal dash') + [-6, -3, 0, 3, 6, 9].map((v) => txt(X(v), 290, signed(v, 0).replace('+0', '0'), 'tk-s')).join('') + txt(428, 308, 'B’s lead in one experiment (points)', 'tk-ax', 'end');
-      return { stage: svg(316, `Four hundred imagined experiments in each of two worlds. Your rule claims B is better in ${f(r.wolf, 1)}% of experiments with no difference and ${f(r.catches, 1)}% of experiments with a real 3 point difference.`, g, 13) + chips([['false claims', pct(r.wolf, 1)], ['real gains caught', pct(r.catches, 1)], ['cost per use', `${s.rn} trials`]]), read: `Your rule speaks up when B leads by ${f(s.gap)} or more over ${s.rn} trials. It is fooled in ${pct(r.wolf, 1)} of cases with no difference, and catches a real 3 point gain ${pct(r.catches, 1)} of the time.` };
+      return { stage: svg(316, `Four hundred imagined experiments in each of two worlds. Your rule claims B is better in ${f(r.wolf, 1)}% of experiments with no difference and ${f(r.catches, 1)}% of experiments with a real 3 point difference.`, g) + chips([['false claims', pct(r.wolf, 1)], ['real gains caught', pct(r.catches, 1)], ['cost per use', `${s.rn} trials`]]), read: `Your rule speaks up when B leads by ${f(s.gap)} or more over ${s.rn} trials. It is fooled in ${pct(r.wolf, 1)} of cases with no difference, and catches a real 3 point gain ${pct(r.catches, 1)} of the time.` };
     }
     const n = L ? s['n' + s.m] : s.n, X = (v) => 72 + ((v - 60) / 40) * 356, t = n ? exp13(s, L) : null;
     const lane = (oy, nm, d, iv, c) => {
@@ -635,7 +635,7 @@ const luckBench = {
     const g = lane(10, 'A', t?.A, t?.a, 'pos') + lane(134, 'B', t?.B, t?.b, 'neg') + [60, 70, 80, 90, 100].map((v) => txt(X(v), 268, v, 'tk-s')).join('') + txt(428, 286, 'test accuracy (%)', 'tk-ax', 'end');
     const apart = t && (t.a.hi < t.b.lo || t.b.hi < t.a.lo), lead = t ? t.b.m - t.a.m : 0;
     return {
-      stage: svg(294, t ? `Accuracy of ${n} trials each. A averages ${f(t.a.m, 1)}, B averages ${f(t.b.m, 1)}.` : 'No trials yet.', g, 13) +
+      stage: svg(294, t ? `Accuracy of ${n} trials each. A averages ${f(t.a.m, 1)}, B averages ${f(t.b.m, 1)}.` : 'No trials yet.', g) +
         chips([['B leads by', t ? signed(lead, 1) : '?'], ['likely ranges', t ? (apart ? 'apart' : 'overlap') : '?', apart ? 'ok' : ''], L ? ['trials left', String(180 - spent13(s))] : ['best single run', t.b.top > t.a.top ? 'B' : 'A']]),
       read: t ? `${L ? `Case ${s.m + 1}, ${n} trials` : `Experiment ${s.run}`}: A averages ${f(t.a.m, 1)}%, B averages ${f(t.b.m, 1)}%. The solid bars, each mean’s likely range, ${apart ? 'do not overlap.' : 'still overlap.'}` : `Case ${s.m + 1}: nothing measured yet. You have ${180 - spent13(s)} trials left for all three cases.`,
     };
@@ -671,7 +671,7 @@ const crowdBench = {
     }
     return {
       stage: `<p class="tk-headline"><strong>${f(c.all, 1)}%</strong><span>overall accuracy<br>the number on the poster</span></p>` +
-        svg(288, `One figure per person, 1000 in total. Group A ${c.okA} of 900 correct. Group B ${c.okB} of 100 correct.`, sheet(14, 11, 430, 264, 10) + `<path class="tk-pa" d="${d.A}"/><path class="tk-pb" d="${d.B}"/><path class="tk-px" d="${d.x}"/>`, 14) +
+        svg(288, `One figure per person, 1000 in total. Group A ${c.okA} of 900 correct. Group B ${c.okB} of 100 correct.`, sheet(14, 11, 430, 264, 10) + `<path class="tk-pa" d="${d.A}"/><path class="tk-pb" d="${d.B}"/><path class="tk-px" d="${d.x}"/>`) +
         `<p class="tk-key"><span><i class="k1"></i>group A, correct</span><span><i class="k0"></i>group B, correct</span><span><i class="kx">×</i>misclassified</span></p>` +
         `<div class="tk-bars">${bar('group A', pct(c.a), c.a, 'g', `${900 - c.okA} of 900 people wrong`)}${bar('group B', pct(c.b), c.b, 'v', `${100 - c.okB} of 100 people wrong`)}${bar('budget', String(c.cost), c.cost / 10, 'y', `${Math.max(0, 1000 - c.cost)} of 1,000 credits left${c.cost > 1000 ? ', overspent' : ''}`)}</div>`,
       read: `The poster says ${f(c.all, 1)}%. Group A gets ${pct(c.a)}, group B gets ${pct(c.b)}. The bill is ${c.cost} of 1,000 credits.`,
@@ -728,7 +728,7 @@ const labBench = {
     let g = '';
     SIZES.forEach((n, i) => {
       const x = 62 + i * 136, c = ['pos', 'neg', 'win'][i];
-      g += `<ellipse class="tk-shade" cx="${x + 42}" cy="254" rx="52" ry="9"/>` + rect(x - 6, 242, 88, 11, 'tk-cap', 5) + `<path class="tk-glass" d="M${x} 34H${x + 76}V230A12 12 0 0 1 ${x + 64} 242H${x + 12}A12 12 0 0 1 ${x} 230Z"/>`;
+      g += rect(x - 6, 242, 88, 11, 'tk-cap', 5) + `<path class="tk-glass" d="M${x} 34H${x + 76}V230A12 12 0 0 1 ${x + 64} 242H${x + 12}A12 12 0 0 1 ${x} 230Z"/>`;
       if (res) {
         const r = rng(3 + i);
         g += `<path class="tk-liquid ${c}" d="M${x + 5} ${n1(Y(m[i]))}H${x + 71}V227A10 10 0 0 1 ${x + 61} 237H${x + 15}A10 10 0 0 1 ${x + 5} 227Z"/><ellipse class="tk-liquid top ${c}" cx="${x + 38}" cy="${n1(Y(m[i]))}" rx="33" ry="5"/>` + res[i].map((v) => disc(x + 27 + r() * 36, Y(v), 4.6, `tk-run ${c}`)).join('');
@@ -739,7 +739,7 @@ const labBench = {
     });
     g += [70, 80, 90, 100].map((v) => txt(50, Y(v) + 5, v, 'tk-s', 'end')).join('');
     return {
-      stage: svg(304, res ? `Results: mean accuracy ${m.map((v) => f(v, 1)).join(', ')} for 2, 4 and 8 hidden nodes.` : 'Three empty measuring cylinders for 2, 4 and 8 hidden nodes.', g, 15) +
+      stage: svg(304, res ? `Results: mean accuracy ${m.map((v) => f(v, 1)).join(', ')} for 2, 4 and 8 hidden nodes.` : 'Three empty measuring cylinders for 2, 4 and 8 hidden nodes.', g) +
         `<div class="tk-critic ${rv.length ? '' : 'ok'}"><p>${rv.length ? 'A sceptic could say' : 'The sceptic has run out of objections'}</p><ul>${objections(s).map(([on, t]) => (on ? `<li>${t}</li>` : `<li class="off"><s>${t}</s><span class="tk-sr"> Answered.</span></li>`)).join('')}</ul></div>`,
       read: res ? `${s.metric ? 'Training' : 'New-data'} accuracy: ${m.map((v, i) => `${SIZES[i]} nodes ${f(v, 1)}%`).join(', ')}. This design has now been run ${add5(s.wins)} time${add5(s.wins) === 1 ? '' : 's'}, and 2, 4, 8 nodes came top ${s.wins.join(', ')} times.` : `Design not run yet. ${rv.length || 'No'} objection${rv.length === 1 ? '' : 's'} could be raised against it.`,
     };

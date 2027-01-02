@@ -1,6 +1,5 @@
 // Drawing kit and small maths helpers shared by the fifteen Computer Monster challenges.
 
-export const W = 460;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const snap = (v, step) => Number((Math.round(v / step) * step).toFixed(4));
 export const f = (v, d = 2) => {
@@ -26,31 +25,20 @@ export function rng(seed) {
 export const gauss = (r) => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
 
 /* ---------- drawing kit ----------
-   Flat shapes, hard soft-grey shadows, a pale disc and a few quiet marks behind.
+   Flat shapes and thin ink lines on white.
    Colour roles: lime green = fires / pushes up, ash pink = silent / pulls down, lime yellow = the thing you hold or aim for.
    Shape repeats the colour: circle = fires, square = silent, cross = wrong. */
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 export const n1 = (v) => Number(v.toFixed(1));
-export const spark = (x, y, r = 9) => `<path class="tk-spark" d="M${x} ${y - r}v${r * 0.6}M${x} ${y + r * 0.4}v${r * 0.6}M${x - r} ${y}h${r * 0.6}M${x + r * 0.4} ${y}h${r * 0.6}"/>`;
-export function backdrop(h, seed = 1) {
-  const r = rng(seed * 991), R = Math.min(h * 0.52, 190);
-  let g = `<circle class="tk-disc" cx="${n1(W * (0.52 + r() * 0.16))}" cy="${n1(h * 0.5)}" r="${n1(R)}"/>`, d = '';
-  for (let i = 1; i < 9; i++) { // broken lines, like code seen from far away
-    const y = 10 + i * (h / 9); let x = i % 2 ? -34 : 448 + r() * 8;
-    for (let k = 0; k < 3; k++) { const w = i % 2 ? 6 + r() * 8 : 8 + r() * 22; d += `M${n1(x)} ${n1(y)}h${n1(w)}`; x += w + 7; }
-  }
-  g += `<path class="tk-dashes" d="${d}"/>`;
-  return g + spark(4, n1(h * 0.222 + 10), 7) + spark(462, n1(h * 0.556 + 10), 7) + spark(458, 6, 6);
-}
-export const svg = (h, label, body, seed = 1) =>
-  `<svg class="tk-svg" viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(label)}" focusable="false">${backdrop(h, seed)}${body}</svg>`;
+export const svg = (h, label, body) =>
+  `<svg class="tk-svg" viewBox="16 0 432 ${h}" role="img" aria-label="${esc(label)}" focusable="false">${body}</svg>`;
 export const txt = (x, y, s, c = '', anchor = 'middle') =>
   `<text x="${n1(x)}" y="${n1(y)}" class="${c}" text-anchor="${anchor}">${s}</text>`;
 export const line = (x1, y1, x2, y2, c) => `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" class="${c}"/>`;
 export const rect = (x, y, w, h, c, r = 0) =>
   `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(Math.max(0, w))}" height="${n1(Math.max(0, h))}" rx="${r}" class="${c}"/>`;
 export const disc = (x, y, r, c) => `<circle class="${c}" cx="${n1(x)}" cy="${n1(y)}" r="${r}"/>`;
-export const sheet = (x, y, w, h, r = 8) => rect(x + 4, y + 5, w, h, 'tk-shade', r) + rect(x, y, w, h, 'tk-sheet', r);
+export const sheet = (x, y, w, h, r = 8) => rect(x, y, w, h, 'tk-sheet', r);
 export const tab = (x, y, w, h, r, c) => `<path class="tk-tab ${c}" d="M${x + w} ${y}V${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z"/>`;
 export const pill = (x, y, t, c = '') => { const w = t.length * 8.1 + 16; return rect(x - w / 2, y - 12, w, 24, `tk-pill ${c}`, 12) + txt(x, y + 5, t, `tk-pill-t ${c}`); };
 export const path = (pts, c) => `<path class="${c}" d="M${pts.map(([x, y]) => `${n1(x)} ${n1(y)}`).join('L')}"/>`;
@@ -59,9 +47,9 @@ export const ICON = {
   '↻': 'M4.6 -2.7A5.3 5.3 0 1 0 5.3 1M5.4 -6.2L4.8 -2.4L1 -3',
 };
 export const handle = (id, x, y, label, c = '') =>
-  `<g class="tk-handle ${c}" data-drag="${id}">${disc(x, y, 22, 'tk-hit')}${disc(x + 2, y + 3, 12, 'tk-shade')}${disc(x, y, 12, 'tk-grip')}${ICON[label] ? `<path class="tk-icon" transform="translate(${n1(x)} ${n1(y)})" d="${ICON[label]}"/>` : ''}</g>`;
+  `<g class="tk-handle ${c}" data-drag="${id}">${disc(x, y, 22, 'tk-hit')}${disc(x, y, 12, 'tk-grip')}${ICON[label] ? `<path class="tk-icon" transform="translate(${n1(x)} ${n1(y)})" d="${ICON[label]}"/>` : ''}</g>`;
 export const ball = (id, x, y) =>
-  `<g class="tk-handle" data-drag="${id}">${disc(x, y, 24, 'tk-hit')}${disc(x, y, 12, 'tk-grip ball')}${disc(x - 4, y - 4, 3, 'tk-glint')}</g>`;
+  `<g class="tk-handle" data-drag="${id}">${disc(x, y, 24, 'tk-hit')}${disc(x, y, 12, 'tk-grip ball')}</g>`;
 
 export function plane(ox, oy, size, lo = -0.5, hi = 1.5) {
   const k = size / (hi - lo);
@@ -102,8 +90,8 @@ export function planeBase(p, w, { ticks = true, edge = true } = {}) {
 // A playing piece: round green = should fire, square pink = should stay silent. A grey cross = wrong right now.
 export function point(x, y, want, ok = true, r = 14, attrs = '') {
   const q = r * 0.92, body = want
-    ? disc(x + 2, y + 3, r, 'tk-shade') + disc(x, y, r, 'tk-one') + disc(x, y, r - 4, 'tk-rim')
-    : rect(x - q + 2, y - q + 3, q * 2, q * 2, 'tk-shade', 5) + rect(x - q, y - q, q * 2, q * 2, 'tk-zero', 5) + rect(x - q + 4, y - q + 4, q * 2 - 8, q * 2 - 8, 'tk-rim', 3);
+    ? disc(x, y, r, 'tk-one')
+    : rect(x - q, y - q, q * 2, q * 2, 'tk-zero', 5);
   const tag = ok ? '' : disc(x + r * 0.85, y - r * 0.85, 8.5, 'tk-tag') + `<path class="tk-tag-x" d="M${n1(x + r * 0.85 - 3)} ${n1(y - r * 0.85 - 3)}l6 6m0-6l-6 6"/>`;
   return `<g ${attrs}>${body}${txt(x, y + 5.5, want, want ? 'tk-pt on' : 'tk-pt')}${tag}</g>`;
 }
