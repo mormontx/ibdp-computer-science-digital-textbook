@@ -1,7 +1,6 @@
 /* Computer Monster tinkering benches. Loaded only by lab/computer-monster/. */
 .qm .tk-ask{display:grid;gap:1.1rem 2rem;margin-bottom:1.2rem}
-.qm .tk-ask .qm-prompt{max-width:30ch;font-size:clamp(1.5rem,2.6vw,2.1rem);font-weight:600;line-height:1.24;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word}
-.qm .tk-ctx{max-width:58ch;margin:.7rem 0 0;color:var(--qm-soft);font-family:var(--qm-sans);font-size:.98rem;line-height:1.6}
+.qm .tk-ask .qm-prompt{max-width:44ch;font-size:clamp(1.5rem,2.6vw,2.1rem);font-weight:600;line-height:1.24;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word}
 .qm h3,.qm h4{margin:0;font-family:var(--qm-sans);color:var(--qm-ink)}
 .qm .tk-guess,.qm .tk-checks,.qm .tk-pick,.qm .tk-buttons{min-width:0;margin:0;padding:0;border:0}
 .qm .tk-guess{align-self:end;font-family:var(--qm-sans)}
@@ -29,14 +28,12 @@
 .qm .tk-bench{--night:#0b0518;--sheet:#0f0820;--stage:#1a0f2e;--tint:#2d1b4e;--green:#45ff1f;--yellow:#d4f700;--pink:#c8a2c8;--ink:#e4deee;--soft:#b1a6c8;--grey:#6b5f7d;--rule:#c8a2c84d;--ac:var(--green);--ac-d:var(--green);
 overflow:hidden;overflow:clip;border:1px solid var(--qm-line-strong);border-radius:14px;background:var(--sheet);color:var(--ink);font-family:var(--qm-sans);box-shadow:0 14px 40px #0006}
 .qm .tk-bench :focus-visible{outline-color:var(--yellow)!important}
-.qm .tk-bench-head{padding:1.15rem 1.3rem 1.05rem;border-bottom:1px solid var(--rule)}
+.qm .tk-bench-head{padding:1.15rem 1.3rem 0;border-bottom:1px solid var(--rule)}
 .qm .tk-bench-head h3{color:var(--ink);font-size:1.35rem;font-weight:700;line-height:1.25;letter-spacing:-.02em}
 .qm .tk-bench-head p{max-width:78ch;margin:.3rem 0 0;color:var(--soft);font-size:.9rem;line-height:1.55}
-.qm .tk-work{display:grid;grid-template-columns:minmax(0,1fr);background:var(--stage)}
 .qm .tk-view{min-width:0;padding:1rem;overflow:hidden;overflow:clip}
 .qm .tk-read{position:relative;min-height:4.9em;margin:.9rem 0 0;padding:.7rem .9rem;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);font-size:.9rem;line-height:1.5;font-variant-numeric:tabular-nums;box-shadow:3px 4px 0 #0009}
-.qm .tk-rail{display:flex;flex-direction:column;min-width:0;background:var(--sheet)}
-.qm .tk-controls{display:grid;gap:.85rem;padding:1.15rem 1.3rem}
+.qm .tk-controls{display:grid;align-content:start;gap:.85rem;padding:1.15rem 1.3rem}
 .qm .tk-controls[hidden]{display:none}
 .qm .tk-range{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .6rem;align-items:baseline}
 .qm .tk-range label,.qm .tk-pick legend,.qm .tk-buttons legend{padding:0;color:var(--soft);font-size:.86rem;line-height:1.4}
@@ -59,19 +56,6 @@ overflow:hidden;overflow:clip;border:1px solid var(--qm-line-strong);border-radi
 .qm .tk-pick.row div{display:grid;grid-template-columns:1fr 1fr}
 .qm .tk-pick.row label,.qm .tk-pick.row span{width:100%}
 
-.qm .tk-missions{flex:1;padding:1.15rem 1.3rem 1.3rem;border-top:1px solid var(--rule)}
-.qm .tk-missions-h{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
-.qm .tk-missions-h h4{color:var(--ink);font-size:1.05rem;font-weight:700;line-height:1.3}
-.qm .tk-missions-h p{margin:0;color:var(--soft);font-size:.84rem;line-height:1.4}
-.qm .tk-steps{display:flex;gap:4px;padding-bottom:.35rem}
-.tk-steps i{width:1.7rem;height:6px;border-radius:3px;background:var(--tint)}
-.tk-steps:not([data-steps="0"]) i:nth-child(1),.tk-steps:is([data-steps="2"],[data-steps="3"]) i:nth-child(2),.tk-steps[data-steps="3"] i:nth-child(3){background:var(--green)}
-.qm .tk-missions ol{display:grid;gap:.15rem;margin:.7rem 0 0;padding:0;list-style:none;counter-reset:m}
-.qm .tk-missions li{position:relative;margin:0;padding:.5rem 0 .5rem 2.3rem;color:var(--ink);font-size:.92rem;line-height:1.5;counter-increment:m}
-.qm .tk-missions li:before{position:absolute;left:0;top:.45rem;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--tint);content:counter(m);color:var(--ac-d);font-size:.8rem;font-weight:700}
-.qm .tk-missions li.is-done{color:var(--green)}
-.qm .tk-missions li.is-done:before{background:var(--green);content:"✓";color:var(--night)}
-@media(prefers-reduced-motion:no-preference){.qm .tk-missions li.is-fresh:before{animation:tk-pop .45s cubic-bezier(.2,1.8,.4,1)}@keyframes tk-pop{0%{transform:scale(.3)}to{transform:scale(1)}}}
 
 /* explain */
 .qm .tk-explain{display:grid;gap:1.2rem 2rem;margin:1.4rem 0 1.1rem;font-family:var(--qm-sans)}
@@ -204,25 +188,18 @@ overflow:hidden;overflow:clip;border:1px solid var(--qm-line-strong);border-radi
 .tk-critic.ok{background:var(--green);color:var(--night)}.tk-critic.ok:before{border-bottom-color:var(--green)}
 .qm .tk-critic p{margin:0;font-weight:700}.qm .tk-critic .sm{font-weight:400}.qm .tk-critic ul{margin:.3rem 0 0;padding-left:1.1rem;list-style:disc}.tk-critic li::marker{color:var(--yellow)}.tk-critic .off{opacity:.72}.tk-critic .off::marker{content:"✓ ";color:inherit}.tk-critic.ok .off{opacity:1}.tk-critic s{text-decoration-thickness:1px}.tk-critic.ok s{text-decoration-color:#0b0518a6}.tk-ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:var(--yellow);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.tk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(min-width:56rem){
-.qm .tk-ask,.qm .tk-explain{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.qm .tk-explain{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 }
 @media(min-width:56rem) and (max-width:75.99rem){.qm .tk-ask .qm-prompt{font-size:1.5rem}}
 @media(min-width:76rem){
-.qm .tk-ask,.qm .tk-explain{column-gap:3.2rem}
-/* tall control panels: the experiments move to a row of their own, so no gap opens under the picture */
-.qm .tk-wide .tk-rail{display:contents}
-.qm .tk-wide .tk-controls{align-content:start;background:var(--sheet)}
-.qm .tk-wide .tk-missions{grid-column:1/-1;background:var(--sheet)}
-.qm .tk-wide .tk-missions ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.6rem}
-.qm .tk-work{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
-.qm .tk-view{position:sticky;top:3.6rem;align-self:start;padding:1.3rem} /* the picture stays in view while you work down the controls */
+.qm .tk-explain{column-gap:3.2rem}
 }
 /* even button groups, tidy line ends */
 .qm [data-bench="perceptron-update"] .tk-buttons div{display:grid;grid-template-columns:1fr 1fr}
-.qm [data-bench="xor-hand-network"] .tk-pick div{display:grid;grid-template-columns:repeat(4,1fr)}
+.qm [data-bench="xor-hand-network"] .tk-pick:not(.row) div{display:grid;grid-template-columns:repeat(4,1fr)}
 .qm [data-bench="xor-hand-network"] .tk-pick span{width:100%;padding-inline:.3rem}
 .qm [data-bench="report-held-out"] .tk-buttons div{display:grid;grid-template-columns:1fr}
-.qm :is(.tk-ctx,.tk-guess p,.tk-bench-head p,.tk-missions li,.tk-eq,.tk-checks label span,.tk-quick-q,.tk-read){text-wrap:pretty}
+.qm :is(.tk-ctx,.tk-guess p,.tk-bench-head p,.tk-eq,.tk-checks label span,.tk-quick-q,.tk-read){text-wrap:pretty}
 .qm .tk-bench-head h3{text-wrap:balance}
 .qm .qm-card .qm-detail summary{flex-wrap:nowrap}.qm .qm-card .qm-summary-label{flex:none}.qm .qm-card .qm-summary-note{min-width:0;text-align:right;text-wrap:balance}
 
@@ -237,16 +214,12 @@ overflow:hidden;overflow:clip;border:1px solid var(--qm-line-strong);border-radi
 @media(hover:none){.qm .tk-bench .tk-buttons button:not([aria-disabled=true]):not(:active):hover{border-color:var(--ac);background:var(--ac)}}
 @media(pointer:coarse){.tk-handle .tk-hit{r:34px}.qm .tk-controls{gap:.5rem}.qm .tk-range input{height:2.5rem}}
 .tk-stage{scroll-margin-top:5rem}
-.tk-read[data-fresh]:after{position:absolute;right:.8rem;top:-1.05rem;padding:.3rem .7rem;border-radius:99px;background:var(--green);color:var(--night);font-size:.82rem;font-weight:700;line-height:1.4;box-shadow:3px 4px 0 #0009;content:attr(data-fresh);pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
-.tk-read[data-fresh]:after{animation:tk-in .25s ease-out}
 .is-act .tk-run:not([r="3.9"]),.is-act .tk-report .in:not(:has(+.in)){animation:tk-in .3s ease-out}
-.tk-steps i{transition:background-color .3s}
 @keyframes tk-in{from{opacity:0;transform:translateY(-8px)}}
 }
-@media(max-width:30rem){.qm .tk-read{min-height:6.25em}.qm [data-bench="linear-depth-no-xor"] .tk-read{min-height:7.75em}.qm .tk-view .tk-svg{width:calc(100% + 1.2rem);margin-inline:-.6rem}.tk-svg .tk-pill-t{font-size:14px}.qm .tk-missions-h{gap:.6rem}.qm .tk-missions-h p{white-space:nowrap}.tk-steps i{width:1.1rem}.qm .tk-view{padding:.8rem .7rem}.tk-svg text{font-size:15px}.tk-svg .tk-s,.tk-svg .tk-ax,.tk-svg .tk-chip-s{font-size:13.5px}.tk-svg .tk-m{font-size:14px}.qm .tk-controls,.qm .tk-missions,.qm .tk-bench-head{padding-inline:1rem}.tk-report{padding-inline:.7rem}}
+@media(max-width:30rem){.qm .tk-read{min-height:6.25em}.qm [data-bench="linear-depth-no-xor"] .tk-read{min-height:7.75em}.qm .tk-view .tk-svg{width:calc(100% + 1.2rem);margin-inline:-.6rem}.tk-svg .tk-pill-t{font-size:14px}.qm .tk-view{padding:.8rem .7rem}.tk-svg text{font-size:15px}.tk-svg .tk-s,.tk-svg .tk-ax,.tk-svg .tk-chip-s{font-size:13.5px}.tk-svg .tk-m{font-size:14px}.qm :is(.tk-controls,.tk-bench-head,.tk-brief,.tk-task,.tk-results){padding-inline:1rem}.tk-report{padding-inline:.7rem}}
 .qm .tk-quick .qm-detail:not([open]) .qm-summary-toggle:before{content:"+"}
-@media(max-width:22rem){.qm .tk-missions-h p{letter-spacing:-.03em}.tk-steps i{width:.8rem}}
 
 /* the Python lab: same bar as its neighbours, and two columns when there is room */
 .qm-card>.qvis-tinker{margin:0 0 .75rem;padding:0;border:1px solid var(--qm-hair);border-radius:12px;font-family:var(--qm-sans)}
@@ -267,3 +240,93 @@ overflow:hidden;overflow:clip;border:1px solid var(--qm-line-strong);border-radi
 .qm-card>.qvis-tinker .qvis-tinker-body:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 1.4rem;align-items:start}
 .qm-card>.qvis-tinker .qvis-tinker-prompt{grid-column:1/-1}
 }
+
+/* challenge format: briefing and three levels as tabs, then tests and attempts */
+.qm .tk-tabs{display:flex;gap:.2rem 1.5rem;margin:.8rem 0 0;overflow-x:auto;scrollbar-width:none}
+.qm .tk-tabs[hidden]{display:none}
+.qm .tk-bench-head:has(.tk-tabs[hidden]){padding-bottom:1rem}
+.qm .tk-tabs button{flex:none;min-height:2.75rem;padding:.4rem 0;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-family:var(--qm-sans);font-size:.95rem;cursor:pointer}
+.qm .tk-tabs button:hover{color:var(--ink)}
+.qm .tk-tabs [aria-selected=true]{border-color:var(--yellow);color:var(--ink);font-weight:700}
+.qm .tk-tabs [data-tab-state]{color:var(--green)}
+.qm .tk-tabs button:focus-visible{outline-offset:-3px}
+.qm .tk-work{display:grid;grid-template:"task" "view" "controls" "results"/minmax(0,1fr);background:var(--stage)}
+.qm .tk-bench .tk-work [hidden]{display:none}
+.tk-brief,.tk-task{grid-area:task}.tk-view{grid-area:view}.tk-controls{grid-area:controls}.tk-results{grid-area:results}
+.qm :is(.tk-brief,.tk-task,.tk-controls,.tk-results){min-width:0;background:var(--sheet)}
+.qm .tk-brief{padding:1.2rem 1.3rem 1.4rem}
+.qm .tk-brief h4,.qm .tk-results h4{color:var(--green);font-size:.98rem;font-weight:700;line-height:1.4}
+.qm .tk-brief h4:not(:first-child){margin-top:1.15rem}
+.qm .tk-brief :is(p,dl,ol){margin:.3rem 0 0;padding:0;color:var(--ink);font-size:.93rem;line-height:1.6;list-style:none;text-wrap:pretty}
+.qm .tk-brief dl div,.qm .tk-brief li{padding:.4rem 0;border-top:1px solid var(--rule)}
+.qm .tk-brief :is(dl div,li):first-child{border-top:0}
+.qm .tk-brief dt,.qm .tk-brief li b{display:block;color:var(--yellow);font-size:.88rem;font-weight:600;line-height:1.5}
+.qm .tk-brief dd{margin:0;color:var(--ink)}
+.tk-brief2{grid-area:results;border-top:1px solid var(--rule)}
+.qm .tk-ready{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.4rem 2rem;margin-top:1.3rem;padding:1rem 1.1rem 1.1rem;border-radius:10px;background:var(--stage)}
+.qm .tk-ready .tk-guess legend{color:var(--yellow)}
+.qm .tk-brief .tk-guess p{margin:.25rem 0 .6rem;color:var(--ink);font-size:.95rem}
+.qm .tk-bench .tk-cta{min-height:2.9rem;padding:.5rem 1.5rem;border:0;border-radius:8px;background:var(--yellow);color:var(--night);font-family:var(--qm-sans);font-size:.98rem;font-weight:700;cursor:pointer}
+.qm .tk-brief .tk-cta{margin-top:.6rem}
+.qm .tk-bench .tk-cta:hover{background:var(--green)}.qm .tk-bench .tk-cta:active{transform:translateY(2px)}
+.qm .tk-bench .tk-cta[aria-disabled=true]{background:var(--tint);color:var(--soft);cursor:not-allowed}
+.is-brief.is-live .tk-handle{pointer-events:none}.is-brief.is-live .tk-click,.is-brief.is-live .tk-table tbody tr{cursor:default}.tk-table[data-plain] tbody tr{cursor:default}
+.qm .tk-task{padding:1.15rem 1.3rem 1.1rem;border-bottom:1px solid var(--rule)}
+.qm .tk-task h4{color:var(--green);font-size:.95rem;font-weight:700}
+.qm .tk-task>p{max-width:70ch;margin:.3rem 0 0;color:var(--ink);font-size:1.06rem;line-height:1.55;text-wrap:pretty}
+.qm .tk-picks{min-width:0;margin:.9rem 0 0;padding:0;border:0}
+.qm .tk-picks legend{padding:0 0 .35rem;color:var(--soft);font-size:.86rem}
+.qm .tk-picks div{display:grid;gap:.4rem}
+.qm .tk-picks label{position:relative;display:block}
+.qm .tk-picks input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.qm .tk-picks span{display:block;padding:.6rem .8rem;border:1px solid var(--rule);border-radius:8px;color:var(--ink);font-size:.93rem;line-height:1.4}
+.qm .tk-picks label:hover span{border-color:var(--yellow)}
+.qm .tk-picks input:checked+span{border-color:var(--yellow);background:var(--tint);color:var(--yellow);font-weight:700}
+.qm .tk-picks input:focus-visible+span{outline:2px solid var(--yellow);outline-offset:2px}
+.qm .tk-picks i{color:var(--green);font-style:normal}
+.qm .tk-hint{margin-top:.8rem;color:var(--soft);font-size:.9rem;line-height:1.55}
+.qm .tk-hint summary{display:inline-block;padding:.35rem 0;color:var(--green);text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+.qm .tk-hint summary::-webkit-details-marker{display:none}
+.qm .tk-hint p{margin:.2rem 0 0;color:var(--ink)}
+.qm .tk-go{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.2rem;margin-top:.3rem}
+.qm .tk-results{display:grid;gap:1.4rem 2.4rem;padding:1.2rem 1.3rem 1.4rem;border-top:1px solid var(--rule);scroll-margin-top:5rem}
+.qm .tk-results>div{min-width:0}
+.qm .tk-sub{margin:0;color:var(--soft);font-size:.84rem;line-height:1.5}
+.qm .tk-results ol{display:grid;gap:0;margin:.6rem 0 0;padding:0;list-style:none}
+.qm .tk-results li{margin:0;color:var(--ink);font-size:.92rem;line-height:1.5}
+.qm .tk-tests li,.qm .tk-attempts button{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.2rem .7rem;align-items:center;width:100%;padding:.5rem 0;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font-family:var(--qm-sans);font-size:.92rem;line-height:1.45;text-align:left}
+.qm .tk-attempts button{min-height:2.7rem;font-size:.86rem;cursor:pointer}.qm .tk-attempts button:hover{background:var(--tint)}
+.qm .tk-tests .wait{display:block;color:var(--soft)}
+.tk-mark{display:grid;place-items:center;width:1.5rem;height:1.5rem;border:1.5px solid var(--grey);border-radius:50%;font-size:.8rem;font-weight:700;line-height:1}
+.ok>.tk-mark{border-color:var(--green);background:var(--green);color:var(--night)}
+.tk-tests .no>.tk-mark{border-color:var(--ink);border-radius:5px;background:var(--ink);color:var(--night)}
+.tk-got{color:var(--soft);font-size:.86rem;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}.ok>.tk-got{color:var(--green)}.tk-tests .no>.tk-got{color:var(--ink);font-weight:700}
+.tk-tests li:has(.tk-got){grid-template-columns:1.5rem minmax(0,1fr) minmax(0,9.5rem)}
+.tk-attempts .tk-what{overflow-wrap:anywhere;white-space:pre-wrap}
+.qm .tk-none{margin:.6rem 0 0;color:var(--soft);font-size:.88rem;line-height:1.55}.qm .tk-none[hidden]{display:none}
+.qm .tk-verdict{margin-top:1rem;padding:.9rem 1rem;border-radius:8px;background:var(--tint);color:var(--ink);font-size:.93rem;line-height:1.55}
+.qm .tk-verdict p{margin:0;text-wrap:pretty}.qm .tk-verdict .tk-verdict-h{font-size:1.05rem;font-weight:700}
+.qm .tk-verdict.ok{border:1.5px solid var(--green)}.qm .tk-verdict.ok .tk-verdict-h{color:var(--green)}
+.qm .tk-acts:not(:empty){margin-top:.7rem}
+.qm .tk-bench .tk-next{min-height:2.6rem;padding:.4rem 1rem;border:0;border-radius:7px;background:var(--green);color:var(--night);font-family:var(--qm-sans);font-size:.9rem;font-weight:700;cursor:pointer}
+.qm .tk-bench .tk-next:hover{background:var(--yellow)}
+.qm .tk-ask-pos{margin:.5rem 0 .2rem;padding:.8rem .95rem;border-radius:10px;background:#2d1b4e;color:var(--qm-ink);font-size:1rem;line-height:1.55}.qm .tk-ask-pos[hidden]{display:none}.qm .tk-ask-pos strong{color:var(--qm-warn)}
+.qm .tk-bench{scroll-margin-top:4.5rem}.qm .tk-explain{scroll-margin-top:5rem}
+.tk-svg .tk-tick.thin{stroke-width:1;stroke:#c8a2c866}.tk-glyph{fill:none;stroke:var(--night);stroke-width:2;stroke-linecap:round;pointer-events:none}
+@media(min-width:48rem){.qm .tk-brief2 ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2rem}.qm .tk-brief2 li{border-top:1px solid var(--rule)!important}.qm .tk-results{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+@media(min-width:76rem){
+.qm .tk-work{grid-template:"view task" auto "view controls" 1fr "results results" auto/minmax(0,1.5fr) minmax(0,1fr)}
+.qm .is-brief .tk-work{grid-template:"view task" auto "results results" auto/minmax(0,1.3fr) minmax(0,1fr)}
+.qm .tk-view{position:sticky;top:3.6rem;align-self:start;padding:1.3rem} /* the picture stays in view while you read or work down the controls */
+}
+@media(prefers-reduced-motion:no-preference){.tk-tests .ok>.tk-mark{animation:tk-in .25s ease-out}}
+.qm .tk-verdict p+p{margin-top:.45rem}
+.qm .tk-log{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-height:2.6rem;margin:.8rem 0 0;padding:.5rem .8rem;border-radius:8px;background:var(--sheet);color:var(--soft);font-size:.84rem;line-height:1.4}
+.tk-log span{margin-right:.3rem}.tk-log em{font-style:normal}.tk-log b{padding:.1rem .45rem;border-radius:5px;background:var(--tint);color:var(--ink);font-weight:600}
+.qm .tk-help{margin:.3rem 0 0;color:var(--soft);font-size:.82rem;line-height:1.5}.qm .tk-range .tk-help{grid-column:1/-1;margin:0}
+@media(max-width:36rem){
+.qm .tk-tests li:has(.tk-got){grid-template-columns:1.5rem minmax(0,1fr)}.tk-tests .tk-got{grid-column:2;text-align:left}
+.qm .tk-tabs{column-gap:.85rem}.qm .tk-tabs button{font-size:.84rem;letter-spacing:-.03em}
+.qm .tk-table{font-size:.8rem;letter-spacing:-.03em}.tk-table :is(th,td){padding-inline:.25rem}
+}
+@media(max-width:23rem){.qm .tk-table{font-size:.72rem}.tk-table :is(th,td){padding-inline:.1rem}}

@@ -1,17 +1,20 @@
-// Wires the tinkering benches to the page: controls, dragging, experiments, notes.
-// Everything a student writes stays in this browser (localStorage) and is never sent.
-import { BENCHES, show } from './benches.js';
+// Wires the challenges to the page: briefing, levels, controls, dragging, tests, attempts, notes.
+// Everything a student does or writes stays in this browser (localStorage) and is never sent.
+import { BENCHES, show, begin, judge } from './benches.js';
 
-const KEY = 'neural-networks-lab:computer-monster-tinker:v1';
+const KEY = 'neural-networks-lab:computer-monster-tinker:v2', OLD = KEY.replace('v2', 'v1');
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) ?? {}; } catch { return {}; } };
 const store = (() => {
-  const blank = { done: {}, notes: {}, guess: {}, checks: {} };
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    for (const k of Object.keys(blank)) if (s && typeof s[k] === 'object' && s[k]) blank[k] = s[k];
-  } catch { /* start fresh */ }
+  const blank = { done: {}, notes: {}, guess: {}, checks: {}, tab: {}, pick: {}, tries: {}, kinds: {}, held: {} }, saved = read(KEY), old = read(OLD);
+  for (const k of Object.keys(blank)) if (saved[k] && typeof saved[k] === 'object') blank[k] = saved[k];
+  blank.notes = { ...(old.notes && typeof old.notes === 'object' ? old.notes : {}), ...blank.notes }; // keep what was written in the earlier version
   return blank;
 })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: keep going */ } };
+const list = (o, k) => (Array.isArray(o[k]) ? o[k] : (o[k] = []));
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const scrollTo = (e, block) => e.scrollIntoView({ block, behavior: calm.matches ? 'auto' : 'smooth' });
 
 const roots = [...document.querySelectorAll('[data-bench]')];
 const total = roots.length * 3;
@@ -25,76 +28,160 @@ function paintTotal() {
 
 for (const root of roots) {
   const id = root.dataset.bench, bench = BENCHES[id], card = root.closest('.qm-card');
-  const stage = root.querySelector('[data-stage]'), read = root.querySelector('[data-read]');
-  const items = [...root.querySelectorAll('[data-mission]')], steps = root.querySelector('[data-steps]');
-  let state = structuredClone(bench.init), prev = null, memory = {}, tall = 0, freshTimer = 0, grip = null;
-  const done = () => (Array.isArray(store.done[id]) ? store.done[id] : (store.done[id] = []));
+  const $ = (s) => root.querySelector(s), stage = $('[data-stage]'), readout = $('[data-read]'), rows = $('[data-tests]'), verdict = $('[data-verdict]');
+  const tabs = [...root.querySelectorAll('[data-tab]')], ask = card.querySelector('[data-ask]');
+  let tab = [0, 1, 2].includes(store.tab[id]) ? store.tab[id] : -1, state, tall = 0, grip = null, ran = null;
+  const L = () => Math.max(0, tab), P = () => (L() === 2 && bench.levels[2].picks[store.pick[id]] ? store.pick[id] : null);
+  const ctx = () => ({ L: L(), P: P() }), slot = () => `${id}:${L()}`, ready = () => L() < 2 || P() !== null;
+  state = begin(bench, L());
 
-  const paintMissions = (fresh = []) => {
-    const d = done();
-    items.forEach((li, i) => {
-      li.classList.toggle('is-done', d.includes(i));
-      li.classList.toggle('is-fresh', fresh.includes(i));
-      li.querySelector('[data-mission-state]').textContent = d.includes(i) ? 'Done. ' : '';
-    });
-    steps.dataset.steps = String(d.length);
-    root.querySelector('[data-mission-count]').textContent = `${d.length} of 3`;
-  };
   const paint = () => {
-    const out = bench.draw(state);
+    const out = bench.draw(state, ctx());
     stage.innerHTML = out.stage;
-    read.textContent = out.read;
+    readout.textContent = out.read;
     // The readout may grow but never shrinks, so controls stay put under a finger.
-    read.style.minHeight = '';
-    tall = Math.max(tall, read.offsetHeight);
-    read.style.minHeight = `${tall}px`;
+    readout.style.minHeight = '';
+    tall = Math.max(tall, readout.offsetHeight);
+    readout.style.minHeight = `${tall}px`;
     if (grip) stage.querySelector(`[data-drag="${grip}"]`)?.classList.add('is-held');
     for (const c of bench.controls) {
       if (c.type === 'range') {
-        const el = root.querySelector(`[data-set="${c.id}"]`);
-        el.value = String(state[c.id]);
-        el.style.setProperty('--at', `${((state[c.id] - c.min) / (c.max - c.min)) * 100}%`);
-        el.setAttribute('aria-valuetext', show(c, state[c.id]));
-        root.querySelector(`[data-show="${c.id}"]`).textContent = show(c, state[c.id]);
-      } else if (c.type === 'pick') {
-        root.querySelectorAll(`[data-set="${c.id}"]`).forEach((el) => { el.checked = Number(el.value) === state[c.id]; });
-      }
+        const e = $(`[data-set="${c.id}"]`);
+        e.value = String(state[c.id]);
+        e.style.setProperty('--at', `${((state[c.id] - c.min) / (c.max - c.min)) * 100}%`);
+        e.setAttribute('aria-valuetext', show(c, state[c.id]));
+        $(`[data-show="${c.id}"]`).textContent = show(c, state[c.id]);
+      } else if (c.type === 'pick') root.querySelectorAll(`[data-set="${c.id}"]`).forEach((e) => { e.checked = Number(e.value) === state[c.id]; });
     }
-    if (bench.disabled) root.querySelectorAll('.tk-controls [data-act]').forEach((b) => { b.setAttribute('aria-disabled', String(bench.disabled(state, b.dataset.act))); });
+    if (bench.disabled) root.querySelectorAll('.tk-controls [data-act]').forEach((b) => { b.setAttribute('aria-disabled', String(bench.disabled(state, b.dataset.act, ctx()))); });
   };
-  const change = (next, by) => {
-    prev = state;
-    state = bench.after ? bench.after(next, by) : next;
-    const d = done(), fresh = [];
-    bench.missions.forEach((test, i) => { if (test(state, prev, memory) && !d.includes(i)) { d.push(i); fresh.push(i); } });
-    paint();
-    if (fresh.length) {
-      save(); paintMissions(fresh); paintTotal();
-      read.dataset.fresh = `✓ Experiment${fresh.length > 1 ? 's' : ''} ${fresh.map((i) => i + 1).join(' and ')} done`;
-      clearTimeout(freshTimer);
-      freshTimer = setTimeout(() => { delete read.dataset.fresh; }, 2600);
+
+  // The test list shows what will be checked before the first run, and what was found after it.
+  const paintTests = () => {
+    rows.replaceChildren();
+    if (!ready()) { rows.append(el('li', 'wait', 'Choose a position first. Each one is judged by different tests.')); return; }
+    (ran ?? judge(bench, state, L(), P())).forEach((t) => {
+      const li = el('li', ran ? (t.ok ? 'ok' : 'no') : '');
+      li.append(el('span', 'tk-mark', ran ? (t.ok ? '✓' : '✕') : ''), el('span', 'tk-what', t.t));
+      if (ran) li.append(el('span', 'tk-got', t.got || (t.ok ? 'yes' : 'no')), el('span', 'tk-sr', t.ok ? ' Passed.' : ' Not passed.'));
+      rows.append(li);
+    });
+  };
+  const paintAttempts = () => {
+    const a = list(store.tries, slot()), k = list(store.kinds, slot()), box = $('[data-attempts]');
+    box.replaceChildren();
+    a.forEach((t) => {
+      const b = el('button', t.ok ? 'ok' : ''), li = el('li');
+      b.type = 'button';
+      b.append(el('span', 'tk-mark', t.ok ? '✓' : ''), el('span', 'tk-what', t.sum), el('span', 'tk-got', `${t.n}/${t.of}`));
+      b.setAttribute('aria-label', `Load attempt: ${t.sum}, ${t.n} of ${t.of} tests passed`);
+      b.addEventListener('click', () => { state = { ...begin(bench, L()), ...structuredClone(t.s) }; if (L() === 2 && t.P !== null) { store.pick[id] = t.P; save(); } ran = null; frame(); });
+      li.append(b); box.append(li);
+    });
+    $('[data-attempts-none]').hidden = a.length > 0;
+    $('[data-kinds]').textContent = k.length ? `${k.length} different approach${k.length === 1 ? '' : 'es'} passed` : 'Select one to load it again';
+  };
+  // Everything that depends on the tab or the chosen position.
+  const frame = () => {
+    const on = tab >= 0, d = list(store.done, id), lv = bench.levels[L()], p = P();
+    root.classList.toggle('is-brief', !on);
+    tabs.forEach((t, i) => {
+      const sel = i - 1 === tab;
+      t.setAttribute('aria-selected', String(sel)); t.tabIndex = sel ? 0 : -1;
+      if (sel) t.parentElement.scrollLeft = t.offsetLeft - 60;
+      t.classList.toggle('is-done', d.includes(i - 1));
+      const s = t.querySelector('[data-tab-state]'); if (s) s.textContent = d.includes(i - 1) ? ' ✓' : '';
+    });
+    root.querySelectorAll('[data-brief]').forEach((e) => { e.hidden = on; });
+    root.querySelectorAll('[data-level]').forEach((e) => { e.hidden = !on; });
+    if (on) {
+      $('[data-panel]').setAttribute('aria-labelledby', `tk-tab-${id}-${tab}`);
+      $('[data-level-name]').textContent = ['Warm-up', 'Challenge', 'Your call'][tab];
+      $('[data-task]').textContent = lv.task;
+      $('[data-picks]').hidden = !lv.picks;
+      root.querySelectorAll('[data-pick]').forEach((e) => { e.checked = Number(e.value) === p; });
+      const held = list(store.held, id);
+      root.querySelectorAll('[data-pick-state]').forEach((e, i) => { e.textContent = held.includes(i) ? ' ✓' : ''; });
+      const hint = $('[data-hint]'); hint.hidden = !lv.hint; $('[data-hint-text]').textContent = lv.hint ?? '';
+      bench.controls.forEach((c, i) => { $(`[data-control="${i}"]`).hidden = !!c.on && !c.on(tab); });
+      $('[data-run]').setAttribute('aria-disabled', String(!ready()));
     }
+    const pos = tab === 2 && p !== null ? lv.picks[p] : null;
+    ask.hidden = !pos;
+    if (pos) { ask.querySelector('strong').textContent = `Your position: ${pos.label}.`; ask.querySelector('span').textContent = pos.ask; }
+    verdict.hidden = !ran;
+    paint(); paintTests(); if (on) paintAttempts();
+  };
+  const open = (t) => { if (t === tab) return; tab = t; store.tab[id] = t; save(); state = begin(bench, L()); ran = null; tall = 0; $('[data-hint]').open = false; frame(); };
+
+  const change = (next, by) => {
+    state = bench.after ? bench.after(next, by) : next;
+    if (ran) { ran = null; verdict.hidden = true; paintTests(); }
+    paint();
+  };
+
+  const button = (text, go) => { const b = el('button', 'tk-next', text); b.type = 'button'; b.addEventListener('click', go); return b; };
+  const run = () => {
+    if (!ready()) return;
+    const lv = bench.levels[tab], res = judge(bench, state, tab, P()), n = res.filter((t) => t.ok).length, ok = n === res.length, d = list(store.done, id), sum = bench.sum(state, tab);
+    ran = res;
+    const a = list(store.tries, slot());
+    if (a[0]?.sum !== sum || a[0]?.P !== P()) a.unshift({ s: structuredClone(state), P: P(), ok, n, of: res.length, sum });
+    a.length = Math.min(a.length, 6);
+    const kinds = list(store.kinds, slot()), kind = bench.kind(state, tab), fresh = ok && !kinds.includes(kind);
+    if (fresh) kinds.push(kind);
+    if (ok && !d.includes(tab)) d.push(tab);
+    if (ok && tab === 2 && !list(store.held, id).includes(P())) store.held[id].push(P());
+    save(); frame(); paintTotal();
+    const head = el('p', 'tk-verdict-h', ok ? (tab === 2 ? 'Your position holds up.' : 'All tests passed.') : `${n} of ${res.length} tests passed.`), body = el('p'), more = el('p'), acts = el('div', 'tk-acts');
+    if (!ok) body.textContent = a.filter((t) => !t.ok).length >= 3 && lv.hint ? 'Look at the first test that failed, change one thing and run again. There is a hint under the task if you want it.' : 'Look at the first test that failed. Change one thing, predict what it will do, and run again.';
+    else if (tab === 2) {
+      const left = lv.picks.length - store.held[id].length;
+      body.textContent = lv.picks[P()].ask;
+      more.textContent = left ? 'You could also defend another position. It needs a different design.' : 'You have now made every position work. Which one do you believe?';
+      acts.append(button('Write my answer', () => { const t = card.querySelector('[data-note]'); scrollTo(t.closest('.tk-explain'), 'start'); t.focus({ preventScroll: true }); }));
+    } else {
+      const g = card.querySelector('[data-guess]:checked')?.nextElementSibling.textContent;
+      body.textContent = `${fresh ? `Your approach: ${kind}. ` : ''}${tab ? 'Other designs pass too. Can you find one that works for a different reason?' : g ? `Before you started you predicted “${g}”. Would you still say that?` : 'Other designs pass too. Can you find one?'}`;
+      acts.append(button(tab ? 'Go to Your call' : 'Go to the challenge', () => { open(tab + 1); root.querySelector(`#tk-tab-${id}-${tab}`).focus({ preventScroll: true }); scrollTo(root, 'start'); }));
+    }
+    verdict.className = `tk-verdict ${ok ? 'ok' : ''}`;
+    verdict.replaceChildren(head, body, ...(more.textContent ? [more] : []), acts);
+    const r = rows.getBoundingClientRect();
+    if (r.bottom > innerHeight || r.top < 60) scrollTo($('[data-results]'), r.height > innerHeight * 0.6 ? 'start' : 'nearest');
   };
 
   root.addEventListener('input', (e) => {
-    const el = e.target.closest('[data-set]');
-    if (el) stage.classList.remove('is-act');
-    if (el) change({ ...state, [el.dataset.set]: Number(el.value) }, el.dataset.set);
+    const c = e.target.closest('[data-set]');
+    if (!c) return;
+    stage.classList.remove('is-act');
+    change({ ...state, [c.dataset.set]: Number(c.value) }, c.dataset.set);
+  });
+  root.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { store.pick[id] = Number(e.value); save(); ran = null; if (bench.fresh) state = begin(bench, 2); frame(); }));
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => open(i - 1));
+    t.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: 3 }[e.key];
+      if (to === undefined || !tabs[to]) return;
+      e.preventDefault(); open(to - 1); tabs[to].focus();
+    });
   });
   root.addEventListener('click', (e) => {
-    if (e.target.closest('[data-tinker-reset]')) { state = structuredClone(bench.init); prev = null; memory = {}; paint(); return; }
-    const el = e.target.closest('[data-act]');
-    if (!el || el.getAttribute('aria-disabled') === 'true') return;
+    if (e.target.closest('[data-start]')) { open(0); tabs[1].focus({ preventScroll: true }); scrollTo(root, 'start'); return; }
+    if (e.target.closest('[data-run]')) { run(); return; }
+    if (e.target.closest('[data-tinker-reset]')) { state = begin(bench, L()); ran = null; frame(); return; }
+    const a = e.target.closest('[data-act]');
+    if (!a || tab < 0 || a.getAttribute('aria-disabled') === 'true') return;
     stage.classList.add('is-act');
-    change(bench.act(state, el.dataset.act), el.dataset.act);
+    change(bench.act(state, a.dataset.act, ctx()), a.dataset.act);
     // On a phone the result can be far above the button that asked for it.
-    if (el.dataset.act === 'run' && stage.firstElementChild.getBoundingClientRect().bottom < 120) stage.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    if (a.dataset.act === 'run' && stage.firstElementChild.getBoundingClientRect().bottom < 120) scrollTo(stage, 'start');
   });
   if (bench.drag) {
     let offset = [0, 0], from = null;
     const at = (e) => { const s = stage.querySelector('svg'), m = s.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
     stage.addEventListener('pointerdown', (e) => {
-      if (grip || !e.target.closest('[data-drag]')) return;
+      if (grip || tab < 0 || !e.target.closest('[data-drag]')) return;
       // Touch areas may overlap, so take the nearest handle.
       const gap = (g) => { const r = g.querySelector('.tk-grip').getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); };
       const h = [...stage.querySelectorAll('[data-drag]')].sort((a, b) => gap(a) - gap(b))[0];
@@ -117,13 +204,13 @@ for (const root of roots) {
     stage.addEventListener('pointerup', drop);
     stage.addEventListener('pointercancel', drop);
     // A touch that starts on a handle moves the handle, not the page.
-    stage.addEventListener('touchstart', (e) => { if (e.target.closest('[data-drag]')) e.preventDefault(); }, { passive: false });
+    stage.addEventListener('touchstart', (e) => { if (tab >= 0 && e.target.closest('[data-drag]')) e.preventDefault(); }, { passive: false });
   }
 
   // Prediction, written explanation and self-check.
-  card.querySelectorAll('[data-guess]').forEach((el) => {
-    el.checked = store.guess[id] === el.value;
-    el.addEventListener('change', () => { store.guess[id] = el.value; save(); });
+  card.querySelectorAll('[data-guess]').forEach((e) => {
+    e.checked = store.guess[id] === e.value;
+    e.addEventListener('change', () => { store.guess[id] = e.value; save(); });
   });
   const note = card.querySelector('[data-note]'), saved = card.querySelector('[data-note-state]');
   if (typeof store.notes[id] === 'string') note.value = store.notes[id];
@@ -131,28 +218,27 @@ for (const root of roots) {
   note.addEventListener('input', () => { store.notes[id] = note.value; save(); words(); });
   words();
   const checks = [...card.querySelectorAll('[data-check]')];
-  checks.forEach((el, i) => {
-    el.checked = Array.isArray(store.checks[id]) && store.checks[id].includes(i);
-    el.addEventListener('change', () => { store.checks[id] = checks.flatMap((c, k) => (c.checked ? [k] : [])); save(); });
+  checks.forEach((e, i) => {
+    e.checked = Array.isArray(store.checks[id]) && store.checks[id].includes(i);
+    e.addEventListener('change', () => { store.checks[id] = checks.flatMap((c, k) => (c.checked ? [k] : [])); save(); });
   });
 
   root.querySelectorAll('[data-tinker-enhance]').forEach((e) => { e.hidden = false; });
-  paint();
-  paintMissions();
-  root.querySelector('[data-mission-count]').parentElement.setAttribute('role', 'status');
+  root.classList.add('is-live');
+  frame();
   let wide = root.offsetWidth;
   addEventListener('resize', () => { if (root.offsetWidth !== wide) { wide = root.offsetWidth; tall = 0; paint(); } });
   painters.push(() => {
-    state = structuredClone(bench.init); prev = null; memory = {};
-    card.querySelectorAll('[data-guess], [data-check]').forEach((el) => { el.checked = false; });
-    paint(); paintMissions();
+    tab = -1; state = begin(bench, 0); ran = null;
+    card.querySelectorAll('[data-guess], [data-check]').forEach((e) => { e.checked = false; });
+    frame();
   });
 }
 paintTotal();
 
-// "Reset progress" clears experiments, predictions and self-checks, but never the written answers.
+// "Reset progress" clears levels, attempts, predictions and self-checks, but never the written answers.
 document.querySelector('[data-quiz-reset]')?.addEventListener('click', () => {
-  store.done = {}; store.guess = {}; store.checks = {};
+  for (const k of Object.keys(store)) if (k !== 'notes') store[k] = {};
   save();
   painters.forEach((p) => p());
   paintTotal();
