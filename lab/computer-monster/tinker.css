@@ -36,8 +36,9 @@ overflow:hidden;overflow:clip;border-radius:16px;background:var(--paper);color:v
 .qm .tk-tabs button:focus-visible{outline-offset:-3px!important}
 
 /* areas */
-.qm .tk-work{display:grid;grid-template:"task" "view" "controls" "results"/minmax(0,1fr)}
-.tk-brief,.tk-task{grid-area:task}.tk-view{grid-area:view}.tk-controls{grid-area:controls}.tk-results,.tk-brief2{grid-area:results}
+/* .tk-top holds the drawing and what stands beside it, and nothing else: a pinned drawing can travel only inside its own box, so it can never slide over what follows. */
+.qm .tk-top{display:grid;grid-template:"task" "view" "controls"/minmax(0,1fr)}
+.tk-top>:is(.tk-brief,.tk-task){grid-area:task}.tk-view{grid-area:view}.tk-controls{grid-area:controls}
 .qm :is(.tk-brief,.tk-task,.tk-view,.tk-controls,.tk-results){min-width:0;padding:1.8rem 2rem}
 .qm .tk-view{overflow:hidden;overflow:clip}
 .qm .tk-task{padding-bottom:0}
@@ -242,9 +243,11 @@ overflow:hidden;overflow:clip;border-radius:16px;background:var(--paper);color:v
 .qm .tk-brief2 li+li{margin-top:0!important}
 }
 @media(min-width:76rem){
-.qm .tk-work{grid-template:"view task" auto "view controls" 1fr "results results" auto/minmax(0,1.5fr) minmax(0,1fr)}
-.qm .is-brief .tk-work{grid-template:"view task" auto "results results" auto/minmax(0,1.3fr) minmax(0,1fr)}
-.qm .tk-view{position:sticky;top:3.6rem;align-self:start;padding-right:1rem} /* the picture stays in view while you read or work down the controls */
+.qm .tk-top{grid-template:"view task" auto "view controls" 1fr/minmax(0,1.5fr) minmax(0,1fr)}
+.qm .is-brief .tk-top{grid-template:"view task"/minmax(0,1.3fr) minmax(0,1fr)}
+/* The drawing stays in view while you work down the controls. tinker.js sets --fit (tallest drawing that fits the window) and --pin (where it stops). */
+.qm .tk-view{position:sticky;top:var(--pin,3.6rem);align-self:start;padding-right:1rem}
+.tk-view .tk-stage .tk-svg:not(.tk-sliders){max-height:var(--fit,none)}
 }
 @media(pointer:coarse){.tk-handle .tk-hit{r:34px}.qm .tk-range input{height:2.5rem}.qm .tk-controls{gap:.9rem}.qm .tk-bench :is(.tk-guess span,.tk-pick span,.tk-picks span,.tk-buttons button){min-height:2.75rem}}
 @media(max-width:36rem){

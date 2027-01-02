@@ -14,6 +14,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 const list = (o, k) => (Array.isArray(o[k]) ? o[k] : (o[k] = []));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const scrollTo = (e, block) => e.scrollIntoView({ block, behavior: calm.matches ? 'auto' : 'smooth' });
 
 const roots = [...document.querySelectorAll('[data-bench]')];
@@ -119,6 +120,24 @@ for (const root of roots) {
     if (ran) { ran = null; verdict.hidden = true; paintTests(); }
     paint();
   };
+
+  // Beside the controls the drawing is pinned. Shrink it a little, never below its drawn size, if that lets the whole column fit the window;
+  // if it is still too tall, pin it by its lower edge, so that scrolling always reaches all of it.
+  const view = $('.tk-view'), BAR = 58, GAP = 12;
+  const fit = () => {
+    if (!view.offsetHeight) return;
+    const pic = stage.querySelector('.tk-svg:not(.tk-sliders)'), room = innerHeight - BAR - GAP;
+    let tallView = view.offsetHeight;
+    if (pic) {
+      const box = pic.viewBox.baseVal, full = Math.min(pic.clientWidth, parseFloat(getComputedStyle(pic).maxWidth) || Infinity) * box.height / box.width;
+      const rest = view.offsetHeight - pic.getBoundingClientRect().height, high = Math.floor(clampTo(room - rest, Math.min(full, Math.max(full * 0.7, box.height)), full));
+      view.style.setProperty('--fit', `${high}px`);
+      tallView = rest + high;
+    }
+    view.style.setProperty('--pin', `${Math.min(BAR, innerHeight - GAP - tallView)}px`);
+  };
+  new ResizeObserver(fit).observe(view);
+  addEventListener('resize', fit);
 
   const button = (text, go) => { const b = el('button', 'tk-next', text); b.type = 'button'; b.addEventListener('click', go); return b; };
   const run = () => {
