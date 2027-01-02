@@ -8,7 +8,7 @@
 //             The third is open: it has `picks`, and each pick brings its own tests and its own question to answer.
 //   sum       state -> short text for the table of attempts
 //   kind      state -> which family of solution this is, so that different solutions can be counted
-import { clamp, snap, f, signed, sig, mean, sd, fires, rng, gauss, n1, svg, txt, line, rect, disc, sheet, path, handle, ball, plane, half, toPx, point, PTS, chips, key, bar, tiltShift, dragLine } from './kit.js';
+import { clamp, snap, f, signed, sig, mean, sd, fires, rng, gauss, n1, svg, txt, line, rect, disc, sheet, path, handle, ball, plane, half, toPx, point, PTS, chips, key, bar, tiltShift, dragLine, pill } from './kit.js';
 
 const T = (t, ok, got = '') => ({ t, ok: !!ok, got });
 const pct = (v, d = 0) => `${f(v, d)}%`;
@@ -373,35 +373,38 @@ const sturdy = (s, code) => DRIFT.filter((d) => lamp(s, d) === code).length;
 const score7 = (s, code) => [...lamp(s)].filter((v, k) => v === code[k]).length;
 const GATES = { '0110': 'XOR', '0001': 'AND', '0111': 'OR', 1110: 'NAND', 1000: 'NOR', '0000': 'always off', 1111: 'always on', 1001: 'XNOR' };
 const ORIG7 = { s1: 1, b1: -0.5, s2: -1, b2: 1.5, s3: 1, b3: -1.5 };
+const night = (h, label, body) => {
+  const r = rng(6937); let d = '';
+  for (let i = 1; i < 9; i++) { const y = 10 + i * (h / 9); let x = i % 2 ? -34 : 448 + r() * 8; for (let k = 0; k < 3; k++) { const w = i % 2 ? 6 + r() * 8 : 8 + r() * 22; d += `M${n1(x)} ${n1(y)}h${n1(w)}`; x += w + 7; } }
+  const spark = (x, y, r) => `<path class="tk-spark" d="M${x} ${y - r}v${r * 0.6}M${x} ${y + r * 0.4}v${r * 0.6}M${x - r} ${y}h${r * 0.6}M${x + r * 0.4} ${y}h${r * 0.6}"/>`;
+  return `<svg class="tk-svg" viewBox="0 0 460 ${h}" role="img" aria-label="${label}" focusable="false">${disc(276, h / 2, n1(h * 0.49), 'tk-disc')}<path class="tk-dashes" d="${d}"/>${spark(4, 70, 7)}${spark(462, 161, 7)}${spark(458, 6, 6)}${body}</svg>`;
+};
 const surgeryBench = {
   init: { q: 3, s1: 1, b1: -1.5, s2: -1, b2: 1.5, s3: 1, b3: -0.5 },
   controls: [
     { type: 'pick', id: 'q', legend: 'Set the two switches', help: 'Chooses which switch positions you watch. It changes no wiring. You can also click the switches in the drawing.', options: PTS.map((q, k) => [k, `(${q})`]) },
     ...[['1', 'h₁'], ['2', 'h₂'], ['3', 'Lamp']].flatMap(([i, n]) => [
-      { type: 'pick', id: 's' + i, legend: `${n}: what its inputs do`, name: 'Inputs of h₁, h₂ and the lamp', help: i === '1' ? 'For each node: do its inputs push it on (+1) or hold it back (−1)? You can also click the + and − signs in the drawing.' : '', options: [[1, 'push on (+1)'], [-1, 'hold back (−1)']], row: true },
+      { type: 'pick', id: 's' + i, legend: `${n}: what its inputs do`, name: 'Inputs of h₁, h₂ and the lamp', help: i === '1' ? 'For each node: do its inputs push it on (+1) or hold it back (−1)? You can also click the +1 and −1 labels in the drawing.' : '', options: [[1, 'push on (+1)'], [-1, 'hold back (−1)']], row: true },
       { type: 'range', id: 'b' + i, label: `${n}: bias`, name: 'Bias of h₁, h₂ and the lamp', help: i === '1' ? 'For each node: how ready it is to switch on by itself.' : '', min: -2.5, max: 2.5, step: 0.25, d: 2 },
     ]),
   ],
   act(s, id) { const [what, i] = id.split('-'); return what === 'q' ? { ...s, q: Number(i) } : what === 'flip' ? { ...s, q: s.q ^ Number(i) } : { ...s, ['s' + i]: -s['s' + i] }; },
   draw(s, { L, P }) {
     const r = wired(s, PTS[s.q]), code = L === 2 && P !== null ? ['0001', '0111', '1000'][P] : '0110';
-    // One straight wire per connection. The sign sits where wires enter a node; a live wire takes the sign’s colour.
-    const A = 66, B = 184, M = (A + B) / 2, hx = 222, lx = 384;
-    const wire = (x1, y1, x2, y2, on, v) => line(x1, y1, x2, y2, `tk-link ${on ? (v > 0 ? 'pos' : 'neg') : ''}`);
-    const tap = (id, x, y, w, h, body) => `<g class="tk-tap" data-act="${id}">${body}${rect(x - w / 2, y - h / 2, w, h, 'tk-hit', h / 2)}</g>`;
-    const entry = (i, x, y, v) => tap(`sign-${i}`, x, y, 32, 32, (v > 0 ? disc(x, y, 9, 'tk-one') : rect(x - 8.5, y - 8.5, 17, 17, 'tk-zero', 3)) + `<path class="tk-glyph" d="M${x - 4} ${y}h8${v > 0 ? `M${x} ${y - 4}v8` : ''}"/>`);
-    const face = (x, y, v, r) => (v ? disc(x, y, r, 'tk-one') : rect(x - r * 0.92, y - r * 0.92, r * 1.84, r * 1.84, 'tk-zero', 6)) + txt(x, y + 6, v, 'tk-v');
-    const sw = (bit, y, v, nm) => tap(`flip-${bit}`, 62, y, 60, 36, rect(36, y - 13, 52, 26, `tk-rocker ${v ? 'on' : ''}`, 13) + disc(v ? 75 : 49, y, 9, 'tk-knob')) + txt(62, y + 42, `${nm} = ${v}`, 'tk-m');
-    const node = (y, v, nm, b) => face(hx, y, v, 24) + txt(hx, y + 42, nm, 'tk-m') + txt(hx, y + 58, `bias ${f(b)}`, 'tk-s');
-    let g = sheet(18, 10, 424, 266, 10);
-    g += [[A, A, r.a, s.s1], [B, B, r.b, s.s2], [A, B, r.a, s.s2], [B, A, r.b, s.s1]].sort((a, b) => a[2] - b[2]).map(([y1, y2, on, v]) => wire(88, y1, hx - 42, y2, on, v)).join('');
-    g += [[A, r.h1], [B, r.h2]].sort((a, b) => a[1] - b[1]).map(([y, on]) => wire(hx + 22, y, lx - 54, M, on, s.s3)).join('');
-    g += [[hx - 42, A, 20], [hx - 42, B, 20], [lx - 54, M, 17]].map(([x, y, w]) => line(x, y, x + w, y, 'tk-stub')).join('');
-    g += sw(2, A, r.a, 'x₁') + sw(1, B, r.b, 'x₂') + entry(1, hx - 42, A, s.s1) + entry(2, hx - 42, B, s.s2) + entry(3, lx - 54, M, s.s3) + node(A, r.h1, 'h₁', s.b1) + node(B, r.h2, 'h₂', s.b2);
-    g += disc(lx, M, 38, `tk-bezel ${r.y ? 'on' : ''}`) + face(lx, M, r.y, 24) + txt(lx, M + 58, `lamp ${r.y ? 'on' : 'off'}`, 'tk-m') + txt(lx, M + 74, `bias ${f(s.b3)}`, 'tk-s');
+    // The one drawing that keeps its night sky: switches, two chips and a lamp, joined by wires that carry moving signals.
+    const wire = (x1, y1, x2, y2, on, neg) => { const m = (x1 + x2) / 2, d = `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; return `<path class="tk-cable" d="${d}"/>${on ? `<path class="tk-live ${neg ? 'neg' : ''}" d="${d}"/>` : ''}`; };
+    const tap = (id, x, y, w, h, part) => `<g class="tk-tap" data-act="${id}">${part}${rect(x - w / 2, y - h / 2, w, h, 'tk-hit', 12)}</g>`;
+    const box = (x, y, w, h) => rect(x + 4, y + 5, w, h, 'tk-shade', 8) + sheet(x, y, w, h);
+    const c = 398, y = 124;
+    let g = r.y ? disc(c, y, 56, 'tk-glow') : '';
+    const sw = (bit, y, v, nm) => tap(`flip-${bit}`, 54, y, 68, 60, box(20, y - 30, 68, 60) + rect(30, y - 4, 48, 24, `tk-switch ${v ? 'on' : ''}`, 12) + disc(v ? 66 : 42, y + 8, 9, 'tk-knob') + txt(30, y - 11, nm, 'tk-m', 'start') + txt(78, y - 11, v, 'tk-m', 'end'));
+    const chip = (y, v, nm, b) => { let p = ''; for (let i = 0; i < 4; i++) p += `M${206 + i * 20} ${y - 40}v80`; return `<path class="tk-legs" d="${p}"/>` + rect(194, y - 27, 92, 64, 'tk-shade', 7) + rect(190, y - 32, 92, 64, `tk-chip ${v ? 'on' : ''}`, 7) + disc(268, y - 18, 5, `tk-led ${v ? 'on' : ''}`) + txt(202, y - 8, nm, `tk-chip-t ${v ? 'inv' : ''}`, 'start') + txt(236, y + 20, `b ${f(b)}`, `tk-chip-s ${v ? 'inv' : ''}`); };
+    const sgn = (i, x, y, v) => tap(`sign-${i}`, x, y, 44, 36, pill(x, y, v > 0 ? '+1' : '−1', v > 0 ? '' : 'neg'));
+    g += sw(2, 62, r.a, 'x₁') + sw(1, 212, r.b, 'x₂') + wire(88, 56, 190, 52, r.a, s.s1 < 0) + wire(88, 206, 190, 78, r.b, s.s1 < 0) + wire(88, 68, 190, 196, r.a, s.s2 < 0) + wire(88, 218, 190, 222, r.b, s.s2 < 0) + sgn(1, 146, 30, s.s1) + sgn(2, 146, 244, s.s2) + chip(62, r.h1, 'h₁', s.b1) + chip(212, r.h2, 'h₂', s.b2) + wire(282, 62, 366, 128, r.h1, s.s3 < 0) + wire(282, 212, 378, 146, r.h2, s.s3 < 0) + sgn(3, 326, 52, s.s3);
+    if (r.y) g += `<path class="tk-rays" d="${Array.from({ length: 7 }, (_, i) => { const a = (-156 + i * 22) * Math.PI / 180; return `M${n1(c + Math.cos(a) * 46)} ${n1(y + Math.sin(a) * 46)}L${n1(c + Math.cos(a) * 58)} ${n1(y + Math.sin(a) * 58)}`; }).join('')}"/>`;
+    g += `<path class="tk-bulb ${r.y ? 'on' : ''}" d="M${c - 17} ${y + 42}C${c - 17} ${y + 26} ${c - 35} ${y + 20} ${c - 35} ${y - 2}A35 35 0 0 1 ${c + 35} ${y - 2}C${c + 35} ${y + 20} ${c + 17} ${y + 26} ${c + 17} ${y + 42}Z"/>` + rect(c - 17, y + 42, 34, 9, 'tk-cap', 2) + rect(c - 14, y + 53, 28, 8, 'tk-cap', 2) + txt(c, y + 9, r.y, `tk-big ${r.y ? 'inv' : ''}`) + txt(c, y + 84, 'lamp', 'tk-m') + txt(c, y + 103, `b ${f(s.b3)}`, 'tk-s');
     return {
-      stage: svg(286, `Two switches at (${PTS[s.q]}). Hidden nodes say ${r.h1} and ${r.h2}. The lamp is ${r.y ? 'on' : 'off'}.`, g) +
-        table(['switches', 'h₁', 'h₂', 'lamp', 'should be'], PTS.map((q, k) => { const v = wired(s, q), ok = String(v.y) === code[k]; return { cells: [q.join(' '), v.h1, v.h2, v.y, `${code[k]} ${ok ? '✓' : '✕'}`], cls: `${k === s.q ? 'now' : ''} ${ok ? '' : 'no'}`, act: `q-${k}` }; })),
+      stage: `<div class="tk-night">${night(272, `Two switches at (${PTS[s.q]}). Hidden nodes say ${r.h1} and ${r.h2}. The lamp is ${r.y ? 'on' : 'off'}.`, g)}${table(['switches', 'h₁', 'h₂', 'lamp', 'should be'], PTS.map((q, k) => { const v = wired(s, q), ok = String(v.y) === code[k]; return { cells: [q.join(' '), v.h1, v.h2, v.y, `${code[k]} ${ok ? '✓' : '✕'}`], cls: `${k === s.q ? 'now' : ''} ${ok ? '' : 'no'}`, act: `q-${k}` }; }))}</div>`,
       read: `Right now this wiring is ${GATES[lamp(s)]}. It survives ${sturdy(s, code)} of 6 small bias drifts.`,
     };
   },

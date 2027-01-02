@@ -330,6 +330,18 @@ overflow:hidden;overflow:clip;border-radius:16px;background:var(--paper);color:v
 .tk-trace{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .tk-no{fill:var(--ink);pointer-events:none}.tk-svg .tk-no-t{fill:var(--sheet);font-weight:600;pointer-events:none}
 
+/* ---------- question 7 keeps the night drawing ---------- */
+.tk-night{--night:#0b0518;--sheet:#0f0820;--tint:#2d1b4e;--ink:#e4deee;--soft:#b1a6c8;--grey:#6b5f7d;--rule:#c8a2c84d;--line:#80708f;--leaf:#45ff1f;--plum:#c8a2c8;overflow:hidden;overflow:clip;padding:1.2rem;border-radius:12px;background:#1a0f2e;color:var(--ink)}
+.tk-disc{fill:var(--tint)}.tk-dashes{fill:none;stroke:var(--pink);stroke-width:2;stroke-linecap:round;opacity:.32}.tk-spark{fill:none;stroke:var(--green);stroke-width:2;stroke-linecap:round}.tk-shade{fill:#000000a6}
+.tk-night .tk-svg .inv{fill:var(--night)}.tk-night .tk-pill{stroke:var(--pink)}.tk-svg .tk-pill-t.neg{fill:#0b0518}
+.tk-night .tk-cable{stroke-width:5}.tk-night .tk-live{stroke-width:5;stroke-dasharray:14 7;animation-duration:.7s}
+.tk-night .tk-switch{fill:var(--grey)}.tk-night .tk-switch.on{fill:var(--green);stroke:none}.tk-night .tk-knob{fill:var(--night);stroke:none}
+.tk-night .tk-chip{stroke:var(--grey);stroke-width:1.5}.tk-night .tk-chip.on{fill:var(--green);stroke:var(--green)}.tk-night .tk-legs{stroke:var(--soft);stroke-width:5}.tk-night .tk-led{fill:var(--grey)}.tk-night .tk-led.on{fill:var(--night)}
+.tk-night .tk-bulb{stroke:var(--soft);stroke-width:3}.tk-night .tk-bulb.on{fill:var(--yellow);stroke:var(--yellow)}.tk-night .tk-glow{fill:#d4f70033}.tk-night .tk-rays{stroke:var(--yellow);stroke-width:3.5}.tk-night .tk-cap{fill:var(--grey)}
+.tk-night .tk-tap:hover .tk-hit{fill:#e4deee1f}
+.qm .tk-night .tk-table{overflow:hidden;border-radius:8px;background:var(--sheet)}.tk-night .tk-table :is(th,td){text-align:center}.tk-night .tk-table tr.now td{background:var(--tint)}.tk-night .tk-table tr.now td:first-child:before{display:none}
+@media(max-width:36rem){.tk-night{padding:.9rem .7rem}.qm .tk-view .tk-night .tk-svg{width:100%;margin-inline:0}}
+
 /* ---------- drawn by the instrument illustrator: questions 1, 7, 8, 9, 12 ---------- */
 .tk-push{stroke:var(--ink);stroke-width:1;stroke-linejoin:round}.tk-push.pos{fill:var(--green)}.tk-push.neg{fill:var(--pink)}
 .tk-drop{stroke:var(--ink);stroke-width:1}.tk-nil{stroke:var(--ink);stroke-width:2}.tk-sum{fill:var(--ink)}.tk-needle.thin{stroke-width:1.5}
